@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Editor, { DiffEditor } from '@monaco-editor/react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import Editor, { DiffEditor, type DiffOnMount, type OnMount } from '@monaco-editor/react';
 import {
   CheckCircle2,
   Clock,
@@ -8,6 +8,7 @@ import {
   GitCompare,
   Lock,
   Pin,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { evaluateJsonPath } from '../../../shared/captures';
@@ -22,7 +23,12 @@ export interface ResponseInspectorProps {
   previousResponse?: HttpResponseResult | null;
   pinnedResponse?: HttpResponseResult | null;
   onPinResponse?: (response: HttpResponseResult | null) => void;
+  onClearResponse?: () => void;
 }
+
+const responseMenuWidth = 152;
+const responseMenuHeight = 36;
+const nativeContextMenuTargets = 'input, textarea, .monaco-editor';
 
 export function formatBytes(bytes: number): string {
   if (!bytes || bytes < 1024) return `${bytes || 0} B`;
@@ -47,6 +53,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
   previousResponse = null,
   pinnedResponse = null,
   onPinResponse,
+  onClearResponse,
 }) => {
   const { colors, isLight } = useTheme();
   const [activeTab, setActiveTab] = useState<ResponseInspectorTab>('body');
@@ -56,6 +63,12 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const [copyError, setCopyError] = useState<string | null>(null);
   const copyAttempt = useRef(0);
+  const [contextMenu, setContextMenu] = useState<{ left: number; top: number } | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const emptyPanelRef = useRef<HTMLDivElement>(null);
+  const focusAfterClear = useRef(false);
+  const clearAction = useRef<(() => void) | undefined>(undefined);
 
   const isTestEnv = typeof process !== 'undefined' && Boolean(process.env.VITEST);
 
@@ -87,10 +100,72 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
   useEffect(() => {
     setCopyStatus('idle');
     setCopyError(null);
+    setContextMenu(null);
     return () => {
       copyAttempt.current += 1;
     };
   }, [response, displayedBody]);
+
+  const handleClearResponse = () => {
+    setContextMenu(null);
+    setShowTimingPopover(false);
+    onClearResponse?.();
+  };
+
+  const openContextMenu = (target: Element, point?: { x: number; y: number }) => {
+    const focused = document.activeElement;
+    if (!contextMenuRef.current?.contains(focused)) {
+      previousFocus.current = focused instanceof HTMLElement ? focused : null;
+    }
+    const bounds = target.getBoundingClientRect();
+    setContextMenu({
+      left: Math.max(0, Math.min(point?.x ?? bounds.left, window.innerWidth - responseMenuWidth)),
+      top: Math.max(0, Math.min(point?.y ?? bounds.bottom, window.innerHeight - responseMenuHeight)),
+    });
+  };
+
+  const restoreMenuFocus = () => {
+    previousFocus.current?.focus();
+    setContextMenu(null);
+  };
+
+  useLayoutEffect(() => {
+    if (!focusAfterClear.current) return;
+    focusAfterClear.current = false;
+    if (!response && document.activeElement === document.body) {
+      emptyPanelRef.current?.focus();
+    }
+  }, [response, contextMenu]);
+
+  useEffect(() => {
+    clearAction.current = onClearResponse ? handleClearResponse : undefined;
+  });
+
+  const registerEditorClearAction: OnMount = editor => {
+    editor.addAction({
+      id: 'awapi.clearResponse',
+      label: 'Clear response',
+      contextMenuGroupId: '9_cutcopypaste',
+      run: () => clearAction.current?.(),
+    });
+  };
+  const registerDiffClearAction: DiffOnMount = (editor, monaco) => {
+    registerEditorClearAction(editor.getOriginalEditor(), monaco);
+    registerEditorClearAction(editor.getModifiedEditor(), monaco);
+  };
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (e.target instanceof Node && !contextMenuRef.current?.contains(e.target)) {
+        setContextMenu(null);
+      }
+    };
+    window.addEventListener('mousedown', handleMouseDown);
+    return () => {
+      window.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, [contextMenu]);
 
   useEffect(() => {
     if (copyStatus !== 'copied') return;
@@ -121,6 +196,8 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
   if (!response) {
     return (
       <div
+        ref={emptyPanelRef}
+        tabIndex={-1}
         data-testid="response-inspector-empty"
         style={{
           height: '100%',
@@ -153,6 +230,22 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
   return (
     <div
       data-testid="response-inspector"
+      onContextMenu={onClearResponse ? e => {
+        const target = e.target instanceof Element ? e.target : e.currentTarget;
+        if (e.defaultPrevented || target.closest(nativeContextMenuTargets)) {
+          setContextMenu(null);
+          return;
+        }
+        e.preventDefault();
+        openContextMenu(target, e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined);
+      } : undefined}
+      onKeyDown={onClearResponse ? e => {
+        if (e.defaultPrevented || !(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) return;
+        const target = e.target instanceof Element ? e.target : e.currentTarget;
+        if (target.closest(nativeContextMenuTargets) || contextMenuRef.current?.contains(target)) return;
+        e.preventDefault();
+        openContextMenu(target);
+      } : undefined}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -327,6 +420,28 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
             {copyStatus === 'copied' ? 'Copied!' : copyStatus === 'copying' ? 'Copying...' : 'Copy'}
           </button>
 
+          {onClearResponse && (
+            <button
+              type="button"
+              title="Clear response"
+              onClick={handleClearResponse}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '3px 8px',
+                borderRadius: 5,
+                border: `1px solid ${colors.border}`,
+                backgroundColor: colors.bgPrimary,
+                color: colors.textSecondary,
+                fontSize: 11,
+                cursor: 'pointer',
+              }}
+            >
+              <Trash2 size={11} /> Clear
+            </button>
+          )}
+
           {/* Phase Timing Breakdown Popover */}
           {showTimingPopover && response.timings && (
             <div
@@ -384,6 +499,54 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
             </div>
           )}
         </div>
+        {contextMenu && (
+          <div
+            ref={contextMenuRef}
+            role="menu"
+            aria-label="Response actions"
+            onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setContextMenu(null);
+            }}
+            onKeyDown={e => {
+              if (e.key !== 'Escape') return;
+              e.preventDefault();
+              e.stopPropagation();
+              restoreMenuFocus();
+            }}
+            style={{
+              position: 'fixed',
+              ...contextMenu,
+              zIndex: 9999,
+              width: responseMenuWidth,
+              height: responseMenuHeight,
+              boxSizing: 'border-box',
+              backgroundColor: colors.bgSecondary,
+              border: `1px solid ${colors.border}`,
+              borderRadius: 6,
+              padding: 4,
+              boxShadow: '0 10px 25px rgba(0,0,0,0.45)',
+            }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              autoFocus
+              onClick={() => {
+                restoreMenuFocus();
+                focusAfterClear.current = true;
+                handleClearResponse();
+              }}
+              style={{
+                ...sectionTabStyle(false, colors),
+                width: '100%',
+                textAlign: 'left',
+                color: colors.textPrimary,
+              }}
+            >
+              Clear response
+            </button>
+          </div>
+        )}
       </div>
 
       {copyError && (
@@ -528,6 +691,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                     </div>
                   ) : (
                     <DiffEditor
+                      onMount={registerDiffClearAction}
                       height="100%"
                       language="json"
                       theme={isLight ? 'light' : 'vs-dark'}
@@ -565,6 +729,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                 </pre>
               ) : (
                 <Editor
+                  onMount={registerEditorClearAction}
                   height="100%"
                   language={
                     response.contentType?.includes('json')

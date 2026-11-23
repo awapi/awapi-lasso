@@ -1,9 +1,28 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, createEvent, fireEvent, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { ResponseInspector } from './ResponseInspector';
 import type { HttpResponseResult } from '../../../shared/httpTypes';
+
+const { addAction } = vi.hoisted(() => ({
+  addAction: vi.fn<(action: { label: string; contextMenuGroupId: string; run: () => void }) => void>(),
+}));
+
+vi.mock('@monaco-editor/react', () => {
+  const editor = { addAction };
+  const diffEditor = { getOriginalEditor: () => editor, getModifiedEditor: () => editor };
+  return {
+    default: ({ onMount }: { onMount?: (instance: typeof editor) => void }) => {
+      React.useEffect(() => { onMount?.(editor); }, []);
+      return <div className="monaco-editor" />;
+    },
+    DiffEditor: ({ onMount }: { onMount?: (instance: typeof diffEditor) => void }) => {
+      React.useEffect(() => { onMount?.(diffEditor); }, []);
+      return null;
+    },
+  };
+});
 
 const mockResponse: HttpResponseResult = {
   requestId: 'req_1',
@@ -91,10 +110,115 @@ const previousResponse: HttpResponseResult = {
 };
 
 describe('ResponseInspector', () => {
+  beforeEach(() => {
+    addAction.mockClear();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('clears through the toolbar and has no clear action in the empty state', () => {
+    const onClearResponse = vi.fn();
+    const { rerender } = render(
+      <ResponseInspector response={mockResponse} onClearResponse={onClearResponse} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onClearResponse).toHaveBeenCalledTimes(1);
+
+    rerender(<ResponseInspector response={null} onClearResponse={onClearResponse} />);
+    fireEvent.contextMenu(screen.getByTestId('response-inspector-empty'));
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('dismisses the response context menu without clearing on Escape or outside click', () => {
+    const onClearResponse = vi.fn();
+    render(<ResponseInspector response={mockResponse} onClearResponse={onClearResponse} />);
+    const body = screen.getByTestId('response-body-content');
+
+    fireEvent.contextMenu(body);
+    const clearItem = screen.getByRole('menuitem', { name: 'Clear response' });
+    expect(clearItem).toHaveFocus();
+    fireEvent.keyDown(clearItem, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.contextMenu(body);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseDown(body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(onClearResponse).not.toHaveBeenCalled();
+  });
+
+  it('anchors keyboard menus, restores focus on Escape and selection, and dismisses on focus leaving', () => {
+    const onClearResponse = vi.fn();
+    const onOuterKeyDown = vi.fn();
+    render(
+      <div onKeyDown={onOuterKeyDown}>
+        <button type="button">Outside</button>
+        <ResponseInspector response={mockResponse} onClearResponse={onClearResponse} />
+      </div>,
+    );
+    const headers = screen.getByTestId('resp-tab-headers');
+    fireEvent.click(headers);
+    headers.focus();
+    vi.spyOn(headers, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 40, 90, 20));
+
+    fireEvent.keyDown(headers, { key: 'F10', shiftKey: true });
+    expect(screen.getByRole('menu')).toHaveStyle({ left: '30px', top: '60px' });
+    const clearItem = () => screen.getByRole('menuitem', { name: 'Clear response' });
+    expect(clearItem()).toHaveFocus();
+    onOuterKeyDown.mockClear();
+    fireEvent.keyDown(clearItem(), { key: 'Escape' });
+    expect(onOuterKeyDown).not.toHaveBeenCalled();
+    expect(headers).toHaveFocus();
+
+    fireEvent.keyDown(headers, { key: 'ContextMenu' });
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    act(() => outside.focus());
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(outside).toHaveFocus();
+
+    headers.focus();
+    fireEvent.keyDown(headers, { key: 'ContextMenu' });
+    fireEvent.click(clearItem());
+    expect(onClearResponse).toHaveBeenCalledTimes(1);
+    expect(headers).toHaveFocus();
+  });
+
+  it('leaves native context menus available on the JSONPath input and textareas', () => {
+    render(<ResponseInspector response={mockResponse} onClearResponse={vi.fn()} />);
+    const panel = screen.getByTestId('response-inspector');
+    const textarea = document.createElement('textarea');
+    panel.appendChild(textarea);
+    for (const field of [screen.getByTestId('response-jsonpath-input'), textarea]) {
+      const event = createEvent.contextMenu(field, { cancelable: true });
+      fireEvent(field, event);
+      expect(event.defaultPrevented).toBe(false);
+      fireEvent.keyDown(field, { key: 'F10', shiftKey: true });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    }
+  });
+
+  it('uses a clear handler supplied after Monaco mounts and registers the action in both Diff panes', () => {
+    vi.stubEnv('VITEST', '');
+    const onClearResponse = vi.fn();
+    const { rerender } = render(<ResponseInspector response={mockResponse} />);
+    const [action] = addAction.mock.calls[0];
+    expect(action).toMatchObject({ label: 'Clear response', contextMenuGroupId: '9_cutcopypaste' });
+
+    rerender(<ResponseInspector response={mockResponse} onClearResponse={onClearResponse} />);
+    act(() => action.run());
+    expect(onClearResponse).toHaveBeenCalledTimes(1);
+
+    addAction.mockClear();
+    fireEvent.click(screen.getByTestId('resp-body-mode-diff'));
+    expect(addAction).toHaveBeenCalledTimes(2);
+    act(() => addAction.mock.calls[1][0].run());
+    expect(onClearResponse).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the same pin toggle highlighted across responses and unpins when clicked', () => {

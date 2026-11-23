@@ -64,6 +64,11 @@ type RequestBuilderSectionTab =
   | 'captures'
   | 'assertions';
 
+interface TabResponseState {
+  current: HttpResponseResult | null;
+  previous: HttpResponseResult | null;
+}
+
 function updateItemInTree(
   items: CollectionTreeItem[],
   itemId: string,
@@ -167,16 +172,17 @@ const WorkspaceShell: React.FC = () => {
   const [historyEntries, setHistoryEntries] = useState<RequestHistoryEntry[]>([]);
   const [capturedVars, setCapturedVars] = useState<VariableEntry[]>([]);
 
-  const [responsesByTab, setResponsesByTab] = useState<Record<string, HttpResponseResult | null>>(
-    {},
+  const [responseStateByTab, setResponseStateByTab] = useState<Record<string, TabResponseState>>({});
+  const responsesByTab = useMemo(
+    () =>
+      Object.fromEntries(Object.entries(responseStateByTab).map(([id, state]) => [id, state.current])),
+    [responseStateByTab],
   );
-  const [prevResponsesByTab, setPrevResponsesByTab] = useState<
-    Record<string, HttpResponseResult | null>
-  >({});
   const [pinnedResponsesByTab, setPinnedResponsesByTab] = useState<
     Record<string, HttpResponseResult | null>
   >({});
   const [inFlightRequestId, setInFlightRequestId] = useState<string | null>(null);
+  const pendingResponseTabs = useRef(new Map<string, string>());
 
   const [cliEnabled, setCliEnabled] = useState<boolean>(false);
   const [cliCommandPath, setCliCommandPath] = useState<string | null>(null);
@@ -1343,6 +1349,7 @@ const WorkspaceShell: React.FC = () => {
   const handleSendRequest = async (): Promise<HttpResponseResult | null> => {
     if (!window.electronAPI?.sendHttpRequest || !activeTab) return null;
     const reqId = generateAwjcId('inflight');
+    pendingResponseTabs.current.set(reqId, activeTab.id);
     setInFlightRequestId(reqId);
 
     try {
@@ -1367,13 +1374,13 @@ const WorkspaceShell: React.FC = () => {
         environmentId: activeCollection.activeEnvironment,
       });
 
-      setPrevResponsesByTab(prev => ({
+      if (!pendingResponseTabs.current.has(reqId)) return null;
+      setResponseStateByTab(prev => ({
         ...prev,
-        [activeTab.id]: responsesByTab[activeTab.id] ?? null,
-      }));
-      setResponsesByTab(prev => ({
-        ...prev,
-        [activeTab.id]: response,
+        [activeTab.id]: {
+          current: response ?? null,
+          previous: prev[activeTab.id]?.current ?? null,
+        },
       }));
 
       if (Array.isArray(response?.captures) && response.captures.length > 0) {
@@ -1413,16 +1420,34 @@ const WorkspaceShell: React.FC = () => {
         ...prev,
       ]);
       return response ?? null;
+    } catch (error) {
+      if (!pendingResponseTabs.current.has(reqId)) return null;
+      throw error;
     } finally {
-      setInFlightRequestId(null);
+      pendingResponseTabs.current.delete(reqId);
+      setInFlightRequestId(current => (current === reqId ? null : current));
     }
+  };
+
+  const handleClearResponse = (tabId: string) => {
+    const discarded = new Set<string>();
+    for (const [requestId, pendingTabId] of pendingResponseTabs.current) {
+      if (pendingTabId !== tabId) continue;
+      pendingResponseTabs.current.delete(requestId);
+      discarded.add(requestId);
+    }
+    setInFlightRequestId(current => (current && discarded.has(current) ? null : current));
+    setResponseStateByTab(prev => {
+      const state = prev[tabId];
+      return state ? { ...prev, [tabId]: { ...state, current: null } } : prev;
+    });
   };
 
   const handleCancelRequest = async () => {
     if (inFlightRequestId && window.electronAPI?.cancelHttpRequest) {
       await window.electronAPI.cancelHttpRequest(inFlightRequestId);
     }
-    setInFlightRequestId(null);
+    setInFlightRequestId(current => (current === inFlightRequestId ? null : current));
   };
 
   const aiWorkspace = useAiWorkspace(
@@ -2079,19 +2104,12 @@ const WorkspaceShell: React.FC = () => {
                     }
                     secondPane={
                       <ResponseInspector
-                        response={activeTab ? (responsesByTab[activeTab.id] ?? null) : null}
-                        previousResponse={
-                          activeTab ? (prevResponsesByTab[activeTab.id] ?? null) : null
-                        }
-                        pinnedResponse={
-                          activeTab ? (pinnedResponsesByTab[activeTab.id] ?? null) : null
-                        }
+                        response={responseStateByTab[activeTab.id]?.current ?? null}
+                        previousResponse={responseStateByTab[activeTab.id]?.previous}
+                        pinnedResponse={pinnedResponsesByTab[activeTab.id]}
+                        onClearResponse={() => handleClearResponse(activeTab.id)}
                         onPinResponse={resp => {
-                          if (!activeTab) return;
-                          setPinnedResponsesByTab(prev => ({
-                            ...prev,
-                            [activeTab.id]: resp,
-                          }));
+                          setPinnedResponsesByTab(prev => ({ ...prev, [activeTab.id]: resp }));
                         }}
                       />
                     }

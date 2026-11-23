@@ -9,12 +9,37 @@ import {
   createEmptyCollection,
   type AwjcCollection,
 } from '../../shared/collectionSchema';
+import type { HttpResponseResult } from '../../shared/httpTypes';
 
 vi.mock('./components/TerminalView', () => ({
   default: (props: { sessionId: number; isActive: boolean }) => (
     <div data-testid={`terminal-view-${props.sessionId}`} data-active={String(props.isActive)} />
   ),
 }));
+
+const healthyResponse: HttpResponseResult = {
+  requestId: 'req_test',
+  ok: true,
+  finalUrl: 'https://api.example.com/v1/health',
+  method: 'GET',
+  status: 200,
+  statusText: 'OK',
+  httpVersion: '1.1',
+  headers: { 'content-type': 'application/json' },
+  rawHeaders: [{ key: 'Content-Type', value: 'application/json' }],
+  cookies: [],
+  body: '{"status":"healthy"}',
+  isBinary: false,
+  contentType: 'application/json',
+  sizeBytes: 20,
+  transferSizeBytes: 20,
+  timings: { dnsMs: 1, tcpMs: 2, tlsMs: 3, ttfbMs: 10, downloadMs: 2, totalMs: 18 },
+  tls: null,
+  redirects: [],
+  captures: [],
+  assertions: [],
+  sentHeaders: {},
+};
 
 describe('App shell', () => {
   let osOpenCallback: ((filePath: string) => void) | null = null;
@@ -389,30 +414,7 @@ describe('App shell', () => {
   });
 
   it('sends requests, copies the body, and keeps a pinned diff baseline across later responses', async () => {
-    const result = {
-      requestId: 'req_test',
-      ok: true,
-      finalUrl: 'https://api.example.com/v1/health',
-      method: 'GET',
-      status: 200,
-      statusText: 'OK',
-      httpVersion: '1.1',
-      headers: { 'content-type': 'application/json' },
-      rawHeaders: [{ key: 'Content-Type', value: 'application/json' }],
-      cookies: [],
-      body: '{"status":"healthy"}',
-      isBinary: false,
-      contentType: 'application/json',
-      sizeBytes: 20,
-      transferSizeBytes: 20,
-      timings: { dnsMs: 1, tcpMs: 2, tlsMs: 3, ttfbMs: 10, downloadMs: 2, totalMs: 18 },
-      tls: null,
-      redirects: [],
-      captures: [],
-      assertions: [],
-      sentHeaders: {},
-    };
-    window.electronAPI.sendHttpRequest = vi.fn().mockResolvedValue(result);
+    window.electronAPI.sendHttpRequest = vi.fn().mockResolvedValue(healthyResponse);
 
     render(<App />);
     fireEvent.click(screen.getByTestId('send-request-btn'));
@@ -431,7 +433,7 @@ describe('App shell', () => {
 
     for (const status of ['degraded', 'offline']) {
       vi.mocked(window.electronAPI.sendHttpRequest).mockResolvedValue({
-        ...result,
+        ...healthyResponse,
         body: JSON.stringify({ status }),
       });
       fireEvent.click(screen.getByTestId('send-request-btn'));
@@ -447,6 +449,89 @@ describe('App shell', () => {
     expect(screen.getByTestId('pin-response-btn')).toHaveTextContent('Pin for Diff');
     fireEvent.click(screen.getByTestId('pin-response-btn'));
     expect(screen.getByTestId('diff-original-content')).toHaveTextContent('"status": "offline"');
+  });
+
+  it('clears only the active tab and ignores late responses, captures, and history', async () => {
+    const send = vi.mocked(window.electronAPI.sendHttpRequest);
+    send.mockResolvedValueOnce(healthyResponse);
+    send.mockResolvedValueOnce({ ...healthyResponse, body: '{"status":"other tab"}' });
+    let finishSend!: (response: HttpResponseResult) => void;
+    send.mockReturnValueOnce(new Promise(resolve => { finishSend = resolve; }));
+
+    render(<App />);
+    const initialTab = screen.getByTestId('request-tab-tab_initial');
+    const url = screen.getByTestId('url-input') as HTMLInputElement;
+    const initialUrl = url.value;
+    fireEvent.click(screen.getByTestId('send-request-btn'));
+    expect(await screen.findByTestId('response-body-content')).toHaveTextContent('healthy');
+    fireEvent.click(screen.getByTestId('pin-response-btn'));
+
+    fireEvent.click(screen.getByTestId('new-request-tab-btn'));
+    const [otherTab] = screen.getAllByTestId(/^request-tab-/)
+      .filter(tab => /^request-tab-tab_/.test(tab.getAttribute('data-testid') ?? '') && tab !== initialTab);
+    fireEvent.change(screen.getByTestId('url-input'), {
+      target: { value: 'https://example.com/other' },
+    });
+    fireEvent.click(screen.getByTestId('send-request-btn'));
+    expect(await screen.findByTestId('response-body-content')).toHaveTextContent('other tab');
+
+    fireEvent.click(initialTab);
+    fireEvent.click(screen.getByTestId('send-request-btn'));
+    const headers = screen.getByTestId('resp-tab-headers');
+    fireEvent.click(headers);
+    headers.focus();
+    fireEvent.contextMenu(screen.getByTestId('response-header-row-content-type'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear response' }));
+    expect(screen.getByTestId('response-inspector-empty')).toHaveFocus();
+    expect(screen.getByTestId('send-request-btn')).toBeInTheDocument();
+    expect(initialTab).toBeInTheDocument();
+    expect(screen.getByTestId('url-input')).toHaveValue(initialUrl);
+    expect(send).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(otherTab);
+    expect(screen.getByTestId('response-header-row-content-type')).toHaveTextContent('application/json');
+    fireEvent.click(screen.getByTestId('resp-tab-body'));
+    expect(screen.getByTestId('response-body-content')).toHaveTextContent('other tab');
+    fireEvent.click(initialTab);
+    expect(screen.getByTestId('response-inspector-empty')).toBeInTheDocument();
+
+    await act(async () => finishSend({
+      ...healthyResponse,
+      body: '{"status":"late"}',
+      captures: [{ variable: 'late', scope: 'runtime', source: 'body', value: 'late', matched: true }],
+    }));
+    expect(screen.getByTestId('response-inspector-empty')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sidebar-mode-history'));
+    expect(screen.getAllByTestId(/^history-entry-/)).toHaveLength(2);
+
+    send.mockResolvedValueOnce({ ...healthyResponse, body: '{"status":"fresh"}' });
+    fireEvent.click(screen.getByTestId('send-request-btn'));
+    expect(await screen.findByTestId('response-body-content')).toHaveTextContent('fresh');
+    expect(send.mock.calls[3][0].interpolationContext?.capturedVariables).toEqual([]);
+    expect(screen.getByTestId('pin-response-btn')).toHaveTextContent('Pinned');
+    fireEvent.click(screen.getByTestId('resp-body-mode-diff'));
+    expect(screen.getByTestId('diff-original-content')).toHaveTextContent('healthy');
+  });
+
+  it('clears from Diff while idle and keeps the pinned response and body view', async () => {
+    const send = vi.mocked(window.electronAPI.sendHttpRequest);
+    send.mockResolvedValueOnce(healthyResponse);
+    send.mockResolvedValueOnce({ ...healthyResponse, body: '{"status":"fresh"}' });
+
+    render(<App />);
+    fireEvent.click(screen.getByTestId('send-request-btn'));
+    await screen.findByTestId('response-body-content');
+    fireEvent.click(screen.getByTestId('pin-response-btn'));
+    fireEvent.click(screen.getByTestId('resp-body-mode-diff'));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByTestId('response-inspector-empty')).toBeInTheDocument();
+    expect(send).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('send-request-btn'));
+    expect(await screen.findByTestId('diff-original-content')).toHaveTextContent('healthy');
+    expect(screen.getByTestId('diff-modified-content')).toHaveTextContent('fresh');
+    fireEvent.click(screen.getByTestId('pin-response-btn'));
+    expect(screen.getByTestId('diff-original-content')).toHaveTextContent('No pinned or previous response');
   });
 
   it('closes the last standing tab (or Close All) to an empty workspace and allows creating or reopening a tab', async () => {
