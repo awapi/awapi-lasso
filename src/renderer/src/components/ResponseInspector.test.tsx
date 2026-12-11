@@ -5,19 +5,35 @@ import '@testing-library/jest-dom/vitest';
 import { ResponseInspector } from './ResponseInspector';
 import type { HttpResponseResult } from '../../../shared/httpTypes';
 
-const { addAction } = vi.hoisted(() => ({
+const { addAction, editorRender, diffEditorRender } = vi.hoisted(() => ({
   addAction: vi.fn<(action: { label: string; contextMenuGroupId: string; run: () => void }) => void>(),
+  editorRender: vi.fn<(options?: Record<string, unknown>) => void>(),
+  diffEditorRender: vi.fn<(options?: Record<string, unknown>) => void>(),
 }));
 
 vi.mock('@monaco-editor/react', () => {
   const editor = { addAction };
   const diffEditor = { getOriginalEditor: () => editor, getModifiedEditor: () => editor };
   return {
-    default: ({ onMount }: { onMount?: (instance: typeof editor) => void }) => {
+    default: ({
+      onMount,
+      options,
+    }: {
+      onMount?: (instance: typeof editor) => void;
+      options?: Record<string, unknown>;
+    }) => {
+      editorRender(options);
       React.useEffect(() => { onMount?.(editor); }, []);
       return <div className="monaco-editor" />;
     },
-    DiffEditor: ({ onMount }: { onMount?: (instance: typeof diffEditor) => void }) => {
+    DiffEditor: ({
+      onMount,
+      options,
+    }: {
+      onMount?: (instance: typeof diffEditor) => void;
+      options?: Record<string, unknown>;
+    }) => {
+      diffEditorRender(options);
       React.useEffect(() => { onMount?.(diffEditor); }, []);
       return null;
     },
@@ -112,6 +128,8 @@ const previousResponse: HttpResponseResult = {
 describe('ResponseInspector', () => {
   beforeEach(() => {
     addAction.mockClear();
+    editorRender.mockClear();
+    diffEditorRender.mockClear();
   });
 
   afterEach(() => {
@@ -408,5 +426,30 @@ describe('ResponseInspector', () => {
     // Network / TLS tab
     fireEvent.click(screen.getByTestId('resp-tab-network'));
     expect(screen.getByTestId('response-tls-details')).toHaveTextContent('TLSv1.3');
+  });
+
+  it('enables word wrapping by default in Monaco body and diff editors and lets users toggle it', () => {
+    vi.stubEnv('VITEST', '');
+    render(<ResponseInspector response={mockResponse} previousResponse={previousResponse} />);
+
+    const wrapBtn = screen.getByTestId('resp-word-wrap-toggle');
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(editorRender).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wordWrap: 'on' }),
+    );
+
+    // Toggle off
+    fireEvent.click(wrapBtn);
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(editorRender).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wordWrap: 'off' }),
+    );
+
+    // Toggle back on and switch to Diff view
+    fireEvent.click(wrapBtn);
+    fireEvent.click(screen.getByTestId('resp-body-mode-diff'));
+    expect(diffEditorRender).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wordWrap: 'on' }),
+    );
   });
 });

@@ -46,39 +46,56 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
     onChange(assertions.filter((_, idx) => idx !== index));
   };
 
-  const inputStyle: React.CSSProperties = {
+  const cellInputStyle: React.CSSProperties = {
     width: '100%',
-    padding: '5px 8px',
-    borderRadius: 4,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: colors.bgPrimary,
+    height: 30,
+    padding: '0 10px',
+    border: 'none',
+    borderRadius: 0,
+    outline: 'none',
+    backgroundColor: 'transparent',
     color: colors.textPrimary,
     fontSize: 12,
     fontFamily: 'monospace',
   };
 
+  const thStyle: React.CSSProperties = {
+    padding: '6px 10px',
+    fontSize: 11,
+    fontWeight: 600,
+    color: colors.textMuted,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+    textAlign: 'left',
+  };
+
+  const tdCellStyle: React.CSSProperties = {
+    padding: 0,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+  };
+
   return (
     <div
       data-testid="request-assertions-tab"
-      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: colors.textSecondary }}>
+        <span style={{ fontSize: 12, color: colors.textMuted }}>
           Declarative response test assertions evaluated automatically when a response arrives.
         </span>
         <button
           type="button"
+          className="aw-ghost-btn"
           data-testid="assertions-add-btn"
           onClick={handleAddAssertion}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            padding: '5px 10px',
-            borderRadius: 5,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.bgSecondary,
-            color: colors.textPrimary,
+            padding: '4px 8px',
+            borderRadius: 4,
+            border: 'none',
+            backgroundColor: 'transparent',
+            color: colors.textSecondary,
             fontSize: 11,
             fontWeight: 600,
             cursor: 'pointer',
@@ -94,24 +111,26 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
           border: `1px solid ${colors.border}`,
           borderRadius: 6,
           overflow: 'hidden',
+          backgroundColor: colors.bgPrimary,
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <table
+          className="aw-grid-table"
+          style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
+        >
           <thead>
             <tr
               style={{
                 backgroundColor: colors.bgSecondary,
-                color: colors.textSecondary,
-                textAlign: 'left',
                 borderBottom: `1px solid ${colors.border}`,
               }}
             >
-              <th style={{ width: 32, padding: '6px 8px' }} />
-              <th style={{ padding: '6px 8px', width: '20%' }}>Target</th>
-              <th style={{ padding: '6px 8px', width: '25%' }}>Path / Header Name</th>
-              <th style={{ padding: '6px 8px', width: '22%' }}>Operator</th>
-              <th style={{ padding: '6px 8px' }}>Expected Value</th>
-              <th style={{ width: 48, padding: '6px 8px' }} />
+              <th style={{ ...thStyle, width: 34, padding: '6px 0' }} />
+              <th style={{ ...thStyle, width: '20%' }}>Target</th>
+              <th style={{ ...thStyle, width: '25%' }}>Path / Header Name</th>
+              <th style={{ ...thStyle, width: '22%' }}>Operator</th>
+              <th style={thStyle}>Expected Value</th>
+              <th style={{ ...thStyle, width: 44, borderRight: 'none' }} />
             </tr>
           </thead>
           <tbody>
@@ -120,7 +139,7 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                 <td
                   colSpan={6}
                   data-testid="assertions-empty-msg"
-                  style={{ padding: 12, textAlign: 'center', color: colors.textMuted }}
+                  style={{ padding: 14, textAlign: 'center', color: colors.textMuted }}
                 >
                   No test assertions defined.
                 </td>
@@ -133,22 +152,25 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                 return (
                   <tr
                     key={idx}
+                    className="aw-grid-row"
                     data-testid={`assertion-row-${idx}`}
                     style={{
                       borderBottom:
-                        idx < assertions.length - 1 ? `1px solid ${colors.border}` : 'none',
+                        idx < assertions.length - 1 ? `1px solid ${colors.borderSubtle}` : 'none',
                     }}
                   >
-                    <td style={{ padding: '5px 8px', textAlign: 'center' }}>
+                    <td style={{ ...tdCellStyle, textAlign: 'center', width: 34 }}>
                       <input
                         type="checkbox"
                         data-testid={`assertion-enabled-${idx}`}
                         checked={rule.enabled !== false}
                         onChange={e => handleUpdateAssertion(idx, { enabled: e.target.checked })}
+                        style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
                       />
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       <select
+                        className="aw-grid-select"
                         data-testid={`assertion-target-${idx}`}
                         value={rule.target}
                         onChange={e =>
@@ -156,7 +178,7 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                             target: e.target.value as AssertionTarget,
                           })
                         }
-                        style={inputStyle}
+                        style={cellInputStyle}
                       >
                         <option value="status">Status Code</option>
                         <option value="responseTime">Response Time (ms)</option>
@@ -165,9 +187,10 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                         <option value="body">Raw Body</option>
                       </select>
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       <input
                         type="text"
+                        className="aw-grid-input"
                         data-testid={`assertion-path-${idx}`}
                         disabled={!needsPath}
                         value={
@@ -190,11 +213,12 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                               : { path: e.target.value },
                           )
                         }
-                        style={inputStyle}
+                        style={cellInputStyle}
                       />
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       <select
+                        className="aw-grid-select"
                         data-testid={`assertion-operator-${idx}`}
                         value={rule.operator}
                         onChange={e =>
@@ -202,7 +226,7 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                             operator: e.target.value as AssertionOperator,
                           })
                         }
-                        style={inputStyle}
+                        style={cellInputStyle}
                       >
                         <option value="equals">equals</option>
                         <option value="notEquals">notEquals</option>
@@ -219,9 +243,10 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                         <option value="isArray">isArray</option>
                       </select>
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       <input
                         type="text"
+                        className="aw-grid-input"
                         data-testid={`assertion-expected-${idx}`}
                         disabled={isUnary}
                         value={
@@ -231,19 +256,24 @@ export const RequestAssertionsTab: React.FC<RequestAssertionsTabProps> = ({
                         }
                         placeholder={isUnary ? '—' : 'Expected value'}
                         onChange={e => handleUpdateAssertion(idx, { expected: e.target.value })}
-                        style={inputStyle}
+                        style={cellInputStyle}
                       />
                     </td>
-                    <td style={{ padding: '5px 8px', textAlign: 'right' }}>
+                    <td style={{ padding: '0 6px', textAlign: 'right' }}>
                       <button
                         type="button"
+                        className="aw-ghost-btn"
                         data-testid={`assertion-delete-${idx}`}
                         onClick={() => handleDeleteAssertion(idx)}
                         style={{
                           border: 'none',
+                          borderRadius: 4,
                           background: 'transparent',
                           color: colors.danger,
                           cursor: 'pointer',
+                          padding: 4,
+                          display: 'inline-flex',
+                          alignItems: 'center',
                         }}
                       >
                         <Trash2 size={13} />

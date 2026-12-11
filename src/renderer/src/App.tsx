@@ -1942,9 +1942,8 @@ const WorkspaceShell: React.FC = () => {
                             style={{
                               display: 'flex',
                               alignItems: 'center',
-                              gap: 6,
+                              gap: 4,
                               borderBottom: `1px solid ${colors.border}`,
-                              paddingBottom: 6,
                               flexWrap: 'wrap',
                             }}
                           >
@@ -1978,16 +1977,19 @@ const WorkspaceShell: React.FC = () => {
                                 <button
                                   key={sec.id}
                                   type="button"
+                                  className="aw-ghost-btn"
                                   data-testid={`req-config-tab-${sec.id}`}
                                   onClick={() => setActiveConfigTab(sec.id)}
                                   style={{
-                                    padding: '5px 10px',
-                                    borderRadius: 6,
+                                    padding: '6px 10px',
+                                    marginBottom: -1,
+                                    borderRadius: '4px 4px 0 0',
                                     border: 'none',
-                                    backgroundColor: isActive ? `${colors.accent}22` : 'transparent',
-                                    color: isActive ? colors.accent : colors.textSecondary,
+                                    borderBottom: `2px solid ${isActive ? colors.accent : 'transparent'}`,
+                                    backgroundColor: 'transparent',
+                                    color: isActive ? colors.textPrimary : colors.textSecondary,
                                     fontSize: 12,
-                                    fontWeight: isActive ? 700 : 500,
+                                    fontWeight: isActive ? 600 : 500,
                                     cursor: 'pointer',
                                   }}
                                 >

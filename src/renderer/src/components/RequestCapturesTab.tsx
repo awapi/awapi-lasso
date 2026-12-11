@@ -33,39 +33,56 @@ export const RequestCapturesTab: React.FC<RequestCapturesTabProps> = ({ captures
     onChange(captures.filter((_, idx) => idx !== index));
   };
 
-  const inputStyle: React.CSSProperties = {
+  const cellInputStyle: React.CSSProperties = {
     width: '100%',
-    padding: '5px 8px',
-    borderRadius: 4,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: colors.bgPrimary,
+    height: 30,
+    padding: '0 10px',
+    border: 'none',
+    borderRadius: 0,
+    outline: 'none',
+    backgroundColor: 'transparent',
     color: colors.textPrimary,
     fontSize: 12,
     fontFamily: 'monospace',
   };
 
+  const thStyle: React.CSSProperties = {
+    padding: '6px 10px',
+    fontSize: 11,
+    fontWeight: 600,
+    color: colors.textMuted,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+    textAlign: 'left',
+  };
+
+  const tdCellStyle: React.CSSProperties = {
+    padding: 0,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+  };
+
   return (
     <div
       data-testid="request-captures-tab"
-      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: colors.textSecondary }}>
+        <span style={{ fontSize: 12, color: colors.textMuted }}>
           Extract values from HTTP/GraphQL responses into variables automatically after execution.
         </span>
         <button
           type="button"
+          className="aw-ghost-btn"
           data-testid="captures-add-btn"
           onClick={handleAddRule}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            padding: '5px 10px',
-            borderRadius: 5,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.bgSecondary,
-            color: colors.textPrimary,
+            padding: '4px 8px',
+            borderRadius: 4,
+            border: 'none',
+            backgroundColor: 'transparent',
+            color: colors.textSecondary,
             fontSize: 11,
             fontWeight: 600,
             cursor: 'pointer',
@@ -81,24 +98,28 @@ export const RequestCapturesTab: React.FC<RequestCapturesTabProps> = ({ captures
           border: `1px solid ${colors.border}`,
           borderRadius: 6,
           overflow: 'hidden',
+          backgroundColor: colors.bgPrimary,
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <table
+          className="aw-grid-table"
+          style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
+        >
           <thead>
             <tr
               style={{
                 backgroundColor: colors.bgSecondary,
-                color: colors.textSecondary,
-                textAlign: 'left',
                 borderBottom: `1px solid ${colors.border}`,
               }}
             >
-              <th style={{ width: 32, padding: '6px 8px' }} />
-              <th style={{ padding: '6px 8px', width: '24%' }}>Variable Name</th>
-              <th style={{ padding: '6px 8px', width: '18%' }}>Target Scope</th>
-              <th style={{ padding: '6px 8px', width: '18%' }}>Source</th>
-              <th style={{ padding: '6px 8px' }}>Expression (JSONPath / Header / Cookie)</th>
-              <th style={{ width: 72, padding: '6px 8px', textAlign: 'right' }}>Actions</th>
+              <th style={{ ...thStyle, width: 34, padding: '6px 0' }} />
+              <th style={{ ...thStyle, width: '24%' }}>Variable Name</th>
+              <th style={{ ...thStyle, width: '18%' }}>Target Scope</th>
+              <th style={{ ...thStyle, width: '18%' }}>Source</th>
+              <th style={thStyle}>Expression (JSONPath / Header / Cookie)</th>
+              <th style={{ ...thStyle, width: 68, textAlign: 'right', borderRight: 'none' }}>
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -107,7 +128,7 @@ export const RequestCapturesTab: React.FC<RequestCapturesTabProps> = ({ captures
                 <td
                   colSpan={6}
                   data-testid="captures-empty-msg"
-                  style={{ padding: 12, textAlign: 'center', color: colors.textMuted }}
+                  style={{ padding: 14, textAlign: 'center', color: colors.textMuted }}
                 >
                   No post-response capture rules defined.
                 </td>
@@ -116,52 +137,57 @@ export const RequestCapturesTab: React.FC<RequestCapturesTabProps> = ({ captures
               captures.map((rule, idx) => (
                 <tr
                   key={idx}
+                  className="aw-grid-row"
                   data-testid={`capture-row-${idx}`}
                   style={{
                     borderBottom:
-                      idx < captures.length - 1 ? `1px solid ${colors.border}` : 'none',
+                      idx < captures.length - 1 ? `1px solid ${colors.borderSubtle}` : 'none',
                   }}
                 >
-                  <td style={{ padding: '5px 8px', textAlign: 'center' }}>
+                  <td style={{ ...tdCellStyle, textAlign: 'center', width: 34 }}>
                     <input
                       type="checkbox"
                       data-testid={`capture-enabled-${idx}`}
                       checked={rule.enabled !== false}
                       onChange={e => handleUpdateRule(idx, { enabled: e.target.checked })}
+                      style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
                     />
                   </td>
-                  <td style={{ padding: '5px 6px' }}>
+                  <td className="aw-grid-cell" style={tdCellStyle}>
                     <input
                       type="text"
+                      className="aw-grid-input"
                       data-testid={`capture-variable-${idx}`}
                       value={rule.variable}
                       placeholder="authToken"
                       onChange={e => handleUpdateRule(idx, { variable: e.target.value })}
-                      style={inputStyle}
+                      style={cellInputStyle}
                     />
                   </td>
-                  <td style={{ padding: '5px 6px' }}>
+                  <td className="aw-grid-cell" style={tdCellStyle}>
                     <select
+                      className="aw-grid-select"
                       data-testid={`capture-scope-${idx}`}
                       value={rule.scope}
                       onChange={e =>
                         handleUpdateRule(idx, { scope: e.target.value as CaptureScope })
                       }
-                      style={inputStyle}
+                      style={cellInputStyle}
                     >
                       <option value="environment">Environment</option>
                       <option value="collection">Collection</option>
                       <option value="runtime">Runtime</option>
                     </select>
                   </td>
-                  <td style={{ padding: '5px 6px' }}>
+                  <td className="aw-grid-cell" style={tdCellStyle}>
                     <select
+                      className="aw-grid-select"
                       data-testid={`capture-source-${idx}`}
                       value={rule.source}
                       onChange={e =>
                         handleUpdateRule(idx, { source: e.target.value as CaptureSource })
                       }
-                      style={inputStyle}
+                      style={cellInputStyle}
                     >
                       <option value="jsonpath">JSONPath</option>
                       <option value="header">Header</option>
@@ -170,9 +196,10 @@ export const RequestCapturesTab: React.FC<RequestCapturesTabProps> = ({ captures
                       <option value="body">Raw Body</option>
                     </select>
                   </td>
-                  <td style={{ padding: '5px 6px' }}>
+                  <td className="aw-grid-cell" style={tdCellStyle}>
                     <input
                       type="text"
+                      className="aw-grid-input"
                       data-testid={`capture-expression-${idx}`}
                       disabled={rule.source === 'status' || rule.source === 'body'}
                       value={rule.expression ?? ''}
@@ -184,35 +211,43 @@ export const RequestCapturesTab: React.FC<RequestCapturesTabProps> = ({ captures
                             : 'session_id'
                       }
                       onChange={e => handleUpdateRule(idx, { expression: e.target.value })}
-                      style={inputStyle}
+                      style={cellInputStyle}
                     />
                   </td>
-                  <td style={{ padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '0 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button
                       type="button"
+                      className="aw-ghost-btn"
                       data-testid={`capture-secret-${idx}`}
                       title="Mark captured variable as Secret"
                       onClick={() => handleUpdateRule(idx, { secret: !rule.secret })}
                       style={{
                         border: 'none',
+                        borderRadius: 4,
                         background: 'transparent',
                         color: rule.secret ? colors.accent : colors.textMuted,
                         cursor: 'pointer',
-                        padding: 3,
+                        padding: 4,
+                        display: 'inline-flex',
+                        alignItems: 'center',
                       }}
                     >
                       <Lock size={13} />
                     </button>
                     <button
                       type="button"
+                      className="aw-ghost-btn"
                       data-testid={`capture-delete-${idx}`}
                       onClick={() => handleDeleteRule(idx)}
                       style={{
                         border: 'none',
+                        borderRadius: 4,
                         background: 'transparent',
                         color: colors.danger,
                         cursor: 'pointer',
-                        padding: 3,
+                        padding: 4,
+                        display: 'inline-flex',
+                        alignItems: 'center',
                       }}
                     >
                       <Trash2 size={13} />

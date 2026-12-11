@@ -34,7 +34,8 @@ describe('ResizableSplitPane', () => {
     const resizer = screen.getByTestId('split-pane-resizer');
 
     expect(firstPane).toHaveStyle({ width: '260px' });
-    expect(resizer).toHaveStyle({ cursor: 'col-resize' });
+    expect(resizer).toHaveStyle({ cursor: 'col-resize', width: '1px' });
+    expect(resizer).toHaveClass('aw-splitter-h');
 
     // Drag 60px right
     fireEvent.mouseDown(resizer, { clientX: 260 });

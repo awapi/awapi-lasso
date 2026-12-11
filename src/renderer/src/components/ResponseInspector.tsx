@@ -9,6 +9,7 @@ import {
   Lock,
   Pin,
   Trash2,
+  WrapText,
   XCircle,
 } from 'lucide-react';
 import { evaluateJsonPath } from '../../../shared/captures';
@@ -58,6 +59,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
   const { colors, isLight } = useTheme();
   const [activeTab, setActiveTab] = useState<ResponseInspectorTab>('body');
   const [bodyView, setBodyView] = useState<ResponseBodyViewMode>('pretty');
+  const [wordWrap, setWordWrap] = useState<boolean>(true);
   const [jsonPathFilter, setJsonPathFilter] = useState<string>('');
   const [showTimingPopover, setShowTimingPopover] = useState<boolean>(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
@@ -578,26 +580,27 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ display: 'inline-flex', gap: 4 }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 {(['pretty', 'raw', 'preview', 'diff'] as ResponseBodyViewMode[]).map(mode => {
                   const active = bodyView === mode;
                   return (
                     <button
                       key={mode}
                       type="button"
+                      className={active ? undefined : 'aw-ghost-btn'}
                       data-testid={`resp-body-mode-${mode}`}
                       onClick={() => setBodyView(mode)}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 4,
-                        padding: '3px 10px',
-                        borderRadius: 5,
-                        border: `1px solid ${active ? colors.accent : colors.border}`,
-                        backgroundColor: active ? `${colors.accent}22` : colors.bgSecondary,
+                        padding: '3px 9px',
+                        borderRadius: 4,
+                        border: 'none',
+                        backgroundColor: active ? `${colors.accent}20` : 'transparent',
                         color: active ? colors.accent : colors.textSecondary,
                         fontSize: 11,
-                        fontWeight: active ? 700 : 500,
+                        fontWeight: active ? 600 : 500,
                         cursor: 'pointer',
                         textTransform: 'capitalize',
                       }}
@@ -607,6 +610,35 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                     </button>
                   );
                 })}
+
+                {bodyView !== 'preview' && (
+                  <button
+                    type="button"
+                    className={wordWrap ? undefined : 'aw-ghost-btn'}
+                    data-testid="resp-word-wrap-toggle"
+                    aria-label="Toggle word wrap"
+                    aria-pressed={wordWrap}
+                    title={wordWrap ? 'Word wrap: On' : 'Word wrap: Off'}
+                    onClick={() => setWordWrap(prev => !prev)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '3px 8px',
+                      marginLeft: 4,
+                      borderRadius: 4,
+                      border: 'none',
+                      backgroundColor: wordWrap ? `${colors.accent}20` : 'transparent',
+                      color: wordWrap ? colors.accent : colors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: wordWrap ? 600 : 500,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <WrapText size={12} />
+                    Wrap
+                  </button>
+                )}
               </div>
 
               {/* Live JSONPath Filter Bar */}
@@ -710,6 +742,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                         minimap: { enabled: false },
                         stickyScroll: { enabled: false },
                         fontSize: 12,
+                        wordWrap: wordWrap ? 'on' : 'off',
                       }}
                     />
                   )}
@@ -722,7 +755,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                     padding: 12,
                     fontFamily: 'monospace',
                     fontSize: 12,
-                    whiteSpace: 'pre-wrap',
+                    whiteSpace: wordWrap ? 'pre-wrap' : 'pre',
                   }}
                 >
                   {displayedBody}
@@ -747,7 +780,7 @@ export const ResponseInspector: React.FC<ResponseInspectorProps> = ({
                     minimap: { enabled: false },
                     stickyScroll: { enabled: false },
                     fontSize: 12,
-                    wordWrap: bodyView === 'raw' ? 'on' : 'off',
+                    wordWrap: wordWrap ? 'on' : 'off',
                   }}
                 />
               )}

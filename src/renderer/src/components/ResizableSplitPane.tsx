@@ -268,12 +268,13 @@ export const ResizableSplitPane: React.FC<ResizableSplitPaneProps> = ({
       <div
         role="separator"
         aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
+        className={isAnyCollapsed ? undefined : isHorizontal ? 'aw-splitter-h' : 'aw-splitter-v'}
         data-testid={`${testId}-resizer`}
         onMouseDown={handleMouseDown}
         onDoubleClick={handleDoubleClick}
         title="Drag to resize • Double-click to reset"
         style={{
-          [isHorizontal ? 'width' : 'height']: 5,
+          [isHorizontal ? 'width' : 'height']: 1,
           cursor: isAnyCollapsed ? 'default' : isHorizontal ? 'col-resize' : 'row-resize',
           backgroundColor: isDragging ? colors.accent : colors.border,
           flexShrink: 0,

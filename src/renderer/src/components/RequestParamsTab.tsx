@@ -43,30 +43,42 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
     });
   };
 
-  const inputStyle: React.CSSProperties = {
+  const cellInputStyle: React.CSSProperties = {
     width: '100%',
-    padding: '5px 8px',
-    borderRadius: 4,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: colors.bgPrimary,
+    height: 30,
+    padding: '0 10px',
+    border: 'none',
+    borderRadius: 0,
+    outline: 'none',
+    backgroundColor: 'transparent',
     color: colors.textPrimary,
     fontSize: 12,
     fontFamily: 'monospace',
   };
 
+  const thStyle: React.CSSProperties = {
+    padding: '6px 10px',
+    fontSize: 11,
+    fontWeight: 600,
+    color: colors.textMuted,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+    textAlign: 'left',
+  };
+
   return (
     <div
       data-testid="request-params-tab"
-      style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 18 }}
     >
       {/* Query Parameters Section */}
       <section>
         <div
           style={{
-            fontSize: 12,
-            fontWeight: 700,
-            color: colors.textSecondary,
-            marginBottom: 8,
+            fontSize: 11,
+            fontWeight: 600,
+            letterSpacing: '0.04em',
+            color: colors.textMuted,
+            marginBottom: 6,
             textTransform: 'uppercase',
           }}
         >
@@ -85,10 +97,11 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
       <section data-testid="path-params-section">
         <div
           style={{
-            fontSize: 12,
-            fontWeight: 700,
-            color: colors.textSecondary,
-            marginBottom: 8,
+            fontSize: 11,
+            fontWeight: 600,
+            letterSpacing: '0.04em',
+            color: colors.textMuted,
+            marginBottom: 6,
             textTransform: 'uppercase',
           }}
         >
@@ -100,9 +113,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
             style={{
               fontSize: 12,
               color: colors.textMuted,
-              padding: '10px 12px',
-              borderRadius: 6,
-              border: `1px dashed ${colors.border}`,
+              padding: '6px 2px',
             }}
           >
             Add <code>:paramName</code> or <code>{'{paramName}'}</code> to the request URL path to
@@ -114,56 +125,71 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
               border: `1px solid ${colors.border}`,
               borderRadius: 6,
               overflow: 'hidden',
+              backgroundColor: colors.bgPrimary,
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <table
+              className="aw-grid-table"
+              style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
+            >
               <thead>
                 <tr
                   style={{
                     backgroundColor: colors.bgSecondary,
-                    color: colors.textSecondary,
-                    textAlign: 'left',
                     borderBottom: `1px solid ${colors.border}`,
                   }}
                 >
-                  <th style={{ padding: '6px 8px', width: '30%' }}>Path Variable</th>
-                  <th style={{ padding: '6px 8px', width: '40%' }}>Value</th>
-                  <th style={{ padding: '6px 8px' }}>Description</th>
+                  <th style={{ ...thStyle, width: '30%' }}>Path Variable</th>
+                  <th style={{ ...thStyle, width: '40%' }}>Value</th>
+                  <th style={{ ...thStyle, borderRight: 'none' }}>Description</th>
                 </tr>
               </thead>
               <tbody>
                 {pathParams.map((pp, idx) => (
                   <tr
                     key={pp.key}
+                    className="aw-grid-row"
                     data-testid={`path-param-row-${pp.key}`}
                     style={{
                       borderBottom:
-                        idx < pathParams.length - 1 ? `1px solid ${colors.border}` : 'none',
+                        idx < pathParams.length - 1 ? `1px solid ${colors.borderSubtle}` : 'none',
                     }}
                   >
-                    <td style={{ padding: '5px 8px', fontFamily: 'monospace', fontWeight: 700 }}>
+                    <td
+                      style={{
+                        padding: '0 10px',
+                        fontFamily: 'monospace',
+                        fontWeight: 600,
+                        borderRight: `1px solid ${colors.borderSubtle}`,
+                      }}
+                    >
                       :{pp.key}
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td
+                      className="aw-grid-cell"
+                      style={{ padding: 0, borderRight: `1px solid ${colors.borderSubtle}` }}
+                    >
                       <input
                         type="text"
+                        className="aw-grid-input"
                         aria-label={`Path variable ${pp.key} value`}
                         data-testid={`path-param-value-${pp.key}`}
                         value={pp.value ?? ''}
                         placeholder={`Value for :${pp.key}`}
                         onChange={e => handlePathParamUpdate(idx, { value: e.target.value })}
-                        style={inputStyle}
+                        style={cellInputStyle}
                       />
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={{ padding: 0 }}>
                       <input
                         type="text"
+                        className="aw-grid-input"
                         aria-label={`Path variable ${pp.key} description`}
                         data-testid={`path-param-desc-${pp.key}`}
                         value={pp.description ?? ''}
                         placeholder="Description"
                         onChange={e => handlePathParamUpdate(idx, { description: e.target.value })}
-                        style={{ ...inputStyle, fontFamily: 'inherit' }}
+                        style={{ ...cellInputStyle, fontFamily: 'inherit' }}
                       />
                     </td>
                   </tr>

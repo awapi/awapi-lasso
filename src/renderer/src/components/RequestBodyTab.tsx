@@ -104,13 +104,41 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
-    padding: '5px 8px',
-    borderRadius: 4,
+    padding: '6px 10px',
+    borderRadius: 6,
     border: `1px solid ${colors.border}`,
     backgroundColor: colors.bgPrimary,
     color: colors.textPrimary,
     fontSize: 12,
     fontFamily: 'monospace',
+    outline: 'none',
+  };
+
+  const cellInputStyle: React.CSSProperties = {
+    width: '100%',
+    height: 30,
+    padding: '0 10px',
+    border: 'none',
+    borderRadius: 0,
+    outline: 'none',
+    backgroundColor: 'transparent',
+    color: colors.textPrimary,
+    fontSize: 12,
+    fontFamily: 'monospace',
+  };
+
+  const thStyle: React.CSSProperties = {
+    padding: '6px 10px',
+    fontSize: 11,
+    fontWeight: 600,
+    color: colors.textMuted,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+    textAlign: 'left',
+  };
+
+  const tdCellStyle: React.CSSProperties = {
+    padding: 0,
+    borderRight: `1px solid ${colors.borderSubtle}`,
   };
 
   const isTestEnv = typeof process !== 'undefined' && Boolean(process.env.VITEST);
@@ -121,7 +149,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 12,
+        gap: 10,
         flex: 1,
         minHeight: 0,
         height: '100%',
@@ -134,26 +162,27 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 8,
+          gap: 6,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
           {BODY_MODES.map(m => {
             const active = body.mode === m.value;
             return (
               <button
                 key={m.value}
                 type="button"
+                className={active ? undefined : 'aw-ghost-btn'}
                 data-testid={`body-mode-${m.value}`}
                 onClick={() => handleModeChange(m.value)}
                 style={{
-                  padding: '4px 10px',
-                  borderRadius: 6,
-                  border: `1px solid ${active ? colors.accent : colors.border}`,
-                  backgroundColor: active ? `${colors.accent}22` : colors.bgSecondary,
+                  padding: '4px 9px',
+                  borderRadius: 4,
+                  border: 'none',
+                  backgroundColor: active ? `${colors.accent}20` : 'transparent',
                   color: active ? colors.accent : colors.textSecondary,
                   fontSize: 12,
-                  fontWeight: active ? 700 : 500,
+                  fontWeight: active ? 600 : 500,
                   cursor: 'pointer',
                 }}
               >
@@ -166,17 +195,18 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
         {(body.mode === 'json' || body.mode === 'yaml') && (
           <button
             type="button"
+            className="aw-ghost-btn"
             data-testid="body-prettify-btn"
             onClick={handlePrettify}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,
-              padding: '4px 10px',
-              borderRadius: 6,
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.bgSecondary,
-              color: colors.textPrimary,
+              padding: '4px 8px',
+              borderRadius: 4,
+              border: 'none',
+              backgroundColor: 'transparent',
+              color: colors.textSecondary,
               fontSize: 12,
               cursor: 'pointer',
             }}
@@ -202,10 +232,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
           style={{
             fontSize: 12,
             color: colors.textMuted,
-            padding: 16,
-            borderRadius: 6,
-            border: `1px dashed ${colors.border}`,
-            textAlign: 'center',
+            padding: '12px 2px',
           }}
         >
           This request does not have a body payload.
@@ -279,22 +306,23 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
       {body.mode === 'multipart-form' && (
         <div
           data-testid="body-multipart-section"
-          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
         >
           <div>
             <button
               type="button"
+              className="aw-ghost-btn"
               data-testid="multipart-add-row-btn"
               onClick={handleAddMultipartRow}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
-                padding: '4px 10px',
-                borderRadius: 5,
-                border: `1px solid ${colors.border}`,
-                backgroundColor: colors.bgSecondary,
-                color: colors.textPrimary,
+                padding: '4px 8px',
+                borderRadius: 4,
+                border: 'none',
+                backgroundColor: 'transparent',
+                color: colors.textSecondary,
                 fontSize: 11,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -310,56 +338,62 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
               border: `1px solid ${colors.border}`,
               borderRadius: 6,
               overflow: 'hidden',
+              backgroundColor: colors.bgPrimary,
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <table
+              className="aw-grid-table"
+              style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
+            >
               <thead>
                 <tr
                   style={{
                     backgroundColor: colors.bgSecondary,
-                    color: colors.textSecondary,
-                    textAlign: 'left',
                     borderBottom: `1px solid ${colors.border}`,
                   }}
                 >
-                  <th style={{ width: 32, padding: '6px 8px' }} />
-                  <th style={{ padding: '6px 8px', width: '25%' }}>Field Key</th>
-                  <th style={{ padding: '6px 8px', width: 95 }}>Type</th>
-                  <th style={{ padding: '6px 8px' }}>Value / Local File Path</th>
-                  <th style={{ width: 48, padding: '6px 8px' }} />
+                  <th style={{ ...thStyle, width: 34, padding: '6px 0' }} />
+                  <th style={{ ...thStyle, width: '25%' }}>Field Key</th>
+                  <th style={{ ...thStyle, width: 95 }}>Type</th>
+                  <th style={thStyle}>Value / Local File Path</th>
+                  <th style={{ ...thStyle, width: 44, borderRight: 'none' }} />
                 </tr>
               </thead>
               <tbody>
                 {(body.formData ?? []).map((row, idx) => (
                   <tr
                     key={idx}
+                    className="aw-grid-row"
                     data-testid={`multipart-row-${idx}`}
                     style={{
                       borderBottom:
                         idx < (body.formData?.length ?? 0) - 1
-                          ? `1px solid ${colors.border}`
+                          ? `1px solid ${colors.borderSubtle}`
                           : 'none',
                     }}
                   >
-                    <td style={{ padding: '5px 8px', textAlign: 'center' }}>
+                    <td style={{ ...tdCellStyle, textAlign: 'center', width: 34 }}>
                       <input
                         type="checkbox"
                         checked={row.enabled !== false}
                         onChange={e => handleMultipartChange(idx, { enabled: e.target.checked })}
+                        style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
                       />
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       <input
                         type="text"
+                        className="aw-grid-input"
                         data-testid={`multipart-key-${idx}`}
                         value={row.key}
                         placeholder="Field key"
                         onChange={e => handleMultipartChange(idx, { key: e.target.value })}
-                        style={inputStyle}
+                        style={cellInputStyle}
                       />
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       <select
+                        className="aw-grid-select"
                         data-testid={`multipart-type-${idx}`}
                         value={row.type}
                         onChange={e =>
@@ -367,43 +401,50 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
                             type: e.target.value as 'text' | 'file',
                           })
                         }
-                        style={inputStyle}
+                        style={cellInputStyle}
                       >
                         <option value="text">Text</option>
                         <option value="file">File</option>
                       </select>
                     </td>
-                    <td style={{ padding: '5px 6px' }}>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
                       {row.type === 'file' ? (
                         <input
                           type="text"
+                          className="aw-grid-input"
                           data-testid={`multipart-file-${idx}`}
                           value={row.filePath ?? ''}
                           placeholder="/path/to/upload.png"
                           onChange={e => handleMultipartChange(idx, { filePath: e.target.value })}
-                          style={inputStyle}
+                          style={cellInputStyle}
                         />
                       ) : (
                         <input
                           type="text"
+                          className="aw-grid-input"
                           data-testid={`multipart-value-${idx}`}
                           value={row.value ?? ''}
                           placeholder="Text value"
                           onChange={e => handleMultipartChange(idx, { value: e.target.value })}
-                          style={inputStyle}
+                          style={cellInputStyle}
                         />
                       )}
                     </td>
-                    <td style={{ padding: '5px 8px', textAlign: 'right' }}>
+                    <td style={{ padding: '0 6px', textAlign: 'right' }}>
                       <button
                         type="button"
+                        className="aw-ghost-btn"
                         data-testid={`multipart-delete-${idx}`}
                         onClick={() => handleDeleteMultipartRow(idx)}
                         style={{
                           border: 'none',
+                          borderRadius: 4,
                           background: 'transparent',
                           color: colors.danger,
                           cursor: 'pointer',
+                          padding: 4,
+                          display: 'inline-flex',
+                          alignItems: 'center',
                         }}
                       >
                         <Trash2 size={13} />

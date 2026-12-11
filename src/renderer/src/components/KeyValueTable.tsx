@@ -106,37 +106,54 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
     onChange([...entries, { key: '', value: '', enabled: true, description: '' }]);
   };
 
-  const inputStyle: React.CSSProperties = {
+  const cellInputStyle: React.CSSProperties = {
     width: '100%',
-    padding: '5px 8px',
-    borderRadius: 4,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: colors.bgPrimary,
+    height: 30,
+    padding: '0 10px',
+    border: 'none',
+    borderRadius: 0,
+    outline: 'none',
+    backgroundColor: 'transparent',
     color: colors.textPrimary,
     fontSize: 12,
     fontFamily: 'monospace',
   };
 
+  const thStyle: React.CSSProperties = {
+    padding: '6px 10px',
+    fontSize: 11,
+    fontWeight: 600,
+    color: colors.textMuted,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+    textAlign: 'left',
+  };
+
+  const tdCellStyle: React.CSSProperties = {
+    padding: 0,
+    borderRight: `1px solid ${colors.borderSubtle}`,
+  };
+
   return (
     <div
       data-testid={`${testIdPrefix}-table`}
-      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
     >
       {/* Toolbar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button
           type="button"
+          className="aw-ghost-btn"
           data-testid={`${testIdPrefix}-add-row-btn`}
           onClick={handleAddRow}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            padding: '4px 10px',
-            borderRadius: 5,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.bgSecondary,
-            color: colors.textPrimary,
+            padding: '4px 8px',
+            borderRadius: 4,
+            border: 'none',
+            backgroundColor: 'transparent',
+            color: colors.textSecondary,
             fontSize: 11,
             fontWeight: 600,
             cursor: 'pointer',
@@ -149,16 +166,17 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
         {showBulkEdit && (
           <button
             type="button"
+            className="aw-ghost-btn"
             data-testid={`${testIdPrefix}-bulk-toggle-btn`}
             onClick={handleToggleBulk}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
-              padding: '4px 10px',
-              borderRadius: 5,
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.bgSecondary,
+              padding: '4px 8px',
+              borderRadius: 4,
+              border: 'none',
+              backgroundColor: 'transparent',
               color: colors.textSecondary,
               fontSize: 11,
               cursor: 'pointer',
@@ -188,13 +206,14 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
           placeholder="# disabled_key: value&#10;key: value"
           style={{
             width: '100%',
-            padding: 8,
+            padding: 10,
             borderRadius: 6,
             border: `1px solid ${colors.border}`,
             backgroundColor: colors.bgPrimary,
             color: colors.textPrimary,
             fontFamily: 'monospace',
             fontSize: 12,
+            outline: 'none',
           }}
         />
       ) : (
@@ -203,23 +222,34 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
             border: `1px solid ${colors.border}`,
             borderRadius: 6,
             overflow: 'hidden',
+            backgroundColor: colors.bgPrimary,
           }}
         >
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <table
+            className="aw-grid-table"
+            style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
+          >
             <thead>
               <tr
                 style={{
                   backgroundColor: colors.bgSecondary,
-                  color: colors.textSecondary,
-                  textAlign: 'left',
                   borderBottom: `1px solid ${colors.border}`,
                 }}
               >
-                {showEnabled && <th style={{ width: 32, padding: '6px 8px' }} />}
-                <th style={{ padding: '6px 8px', width: '30%' }}>{keyPlaceholder}</th>
-                <th style={{ padding: '6px 8px', width: '38%' }}>{valuePlaceholder}</th>
-                <th style={{ padding: '6px 8px' }}>{descriptionPlaceholder}</th>
-                <th style={{ width: 96, padding: '6px 8px', textAlign: 'right' }}>Actions</th>
+                {showEnabled && <th style={{ ...thStyle, width: 34, padding: '6px 0' }} />}
+                <th style={{ ...thStyle, width: '30%' }}>{keyPlaceholder}</th>
+                <th style={{ ...thStyle, width: '38%' }}>{valuePlaceholder}</th>
+                <th style={thStyle}>{descriptionPlaceholder}</th>
+                <th
+                  style={{
+                    ...thStyle,
+                    width: 88,
+                    textAlign: 'right',
+                    borderRight: 'none',
+                  }}
+                >
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -229,9 +259,10 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                     colSpan={showEnabled ? 5 : 4}
                     data-testid={`${testIdPrefix}-empty-msg`}
                     style={{
-                      padding: 12,
+                      padding: 14,
                       textAlign: 'center',
                       color: colors.textMuted,
+                      fontSize: 12,
                     }}
                   >
                     No entries defined. Click &ldquo;Add Row&rdquo; to add one.
@@ -246,46 +277,56 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                   return (
                     <tr
                       key={idx}
+                      className="aw-grid-row"
                       data-testid={`${testIdPrefix}-row-${idx}`}
                       style={{
                         borderBottom:
-                          idx < entries.length - 1 ? `1px solid ${colors.border}` : 'none',
-                        opacity: entry.enabled === false ? 0.55 : 1,
+                          idx < entries.length - 1 ? `1px solid ${colors.borderSubtle}` : 'none',
+                        opacity: entry.enabled === false ? 0.5 : 1,
                       }}
                     >
                       {showEnabled && (
-                        <td style={{ padding: '5px 8px', textAlign: 'center' }}>
+                        <td
+                          style={{
+                            ...tdCellStyle,
+                            textAlign: 'center',
+                            width: 34,
+                          }}
+                        >
                           <input
                             type="checkbox"
                             aria-label={`Enable row ${idx}`}
                             data-testid={`${testIdPrefix}-enabled-${idx}`}
                             checked={entry.enabled !== false}
                             onChange={e => handleUpdateRow(idx, { enabled: e.target.checked })}
+                            style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
                           />
                         </td>
                       )}
-                      <td style={{ padding: '5px 6px' }}>
+                      <td className="aw-grid-cell" style={tdCellStyle}>
                         <input
                           type="text"
+                          className="aw-grid-input"
                           aria-label={`${keyPlaceholder} ${idx}`}
                           data-testid={`${testIdPrefix}-key-${idx}`}
                           list={keySuggestions.length > 0 ? datalistId : undefined}
                           placeholder={keyPlaceholder}
                           value={entry.key}
                           onChange={e => handleUpdateRow(idx, { key: e.target.value })}
-                          style={inputStyle}
+                          style={cellInputStyle}
                         />
                       </td>
-                      <td style={{ padding: '5px 6px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <td className="aw-grid-cell" style={tdCellStyle}>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
                           <input
                             type={isSecret && !isRevealed ? 'password' : 'text'}
+                            className="aw-grid-input"
                             aria-label={`${valuePlaceholder} ${idx}`}
                             data-testid={`${testIdPrefix}-value-${idx}`}
                             placeholder={valuePlaceholder}
                             value={entry.value ?? ''}
                             onChange={e => handleUpdateRow(idx, { value: e.target.value })}
-                            style={inputStyle}
+                            style={cellInputStyle}
                           />
                           {isSecret && (
                             <button
@@ -300,7 +341,9 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                                 background: 'transparent',
                                 color: colors.textSecondary,
                                 cursor: 'pointer',
-                                padding: 2,
+                                padding: '0 6px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
                               }}
                             >
                               {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -308,21 +351,29 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                           )}
                         </div>
                       </td>
-                      <td style={{ padding: '5px 6px' }}>
+                      <td className="aw-grid-cell" style={tdCellStyle}>
                         <input
                           type="text"
+                          className="aw-grid-input"
                           aria-label={`${descriptionPlaceholder} ${idx}`}
                           data-testid={`${testIdPrefix}-desc-${idx}`}
                           placeholder={descriptionPlaceholder}
                           value={entry.description ?? ''}
                           onChange={e => handleUpdateRow(idx, { description: e.target.value })}
-                          style={{ ...inputStyle, fontFamily: 'inherit' }}
+                          style={{ ...cellInputStyle, fontFamily: 'inherit' }}
                         />
                       </td>
-                      <td style={{ padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <td
+                        style={{
+                          padding: '0 6px',
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {showSecretToggle && (
                           <button
                             type="button"
+                            className="aw-ghost-btn"
                             data-testid={`${testIdPrefix}-secret-toggle-${idx}`}
                             aria-label={`Toggle secret for row ${idx}`}
                             title={isSecret ? 'Stored as Secret (OS Keychain)' : 'Mark as Secret'}
@@ -333,10 +384,13 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                             }}
                             style={{
                               border: 'none',
+                              borderRadius: 4,
                               background: 'transparent',
                               color: isSecret ? colors.accent : colors.textMuted,
                               cursor: 'pointer',
-                              padding: 3,
+                              padding: 4,
+                              display: 'inline-flex',
+                              alignItems: 'center',
                             }}
                           >
                             <Lock size={13} />
@@ -345,6 +399,7 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                         {showHideFromAiToggle && (
                           <button
                             type="button"
+                            className="aw-ghost-btn"
                             data-testid={`${testIdPrefix}-hide-ai-toggle-${idx}`}
                             aria-label={`Toggle hide from AI for row ${idx}`}
                             aria-pressed={isHiddenFromAi}
@@ -358,10 +413,13 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                             onClick={() => handleUpdateRow(idx, { hideFromAi: !isHiddenFromAi || undefined })}
                             style={{
                               border: 'none',
+                              borderRadius: 4,
                               background: 'transparent',
                               color: isHiddenFromAi || isSecret ? colors.accent : colors.textMuted,
                               cursor: 'pointer',
-                              padding: 3,
+                              padding: 4,
+                              display: 'inline-flex',
+                              alignItems: 'center',
                             }}
                           >
                             <BotOff size={13} />
@@ -369,15 +427,19 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                         )}
                         <button
                           type="button"
+                          className="aw-ghost-btn"
                           data-testid={`${testIdPrefix}-delete-${idx}`}
                           aria-label={`Delete row ${idx}`}
                           onClick={() => handleDeleteRow(idx)}
                           style={{
                             border: 'none',
+                            borderRadius: 4,
                             background: 'transparent',
                             color: colors.danger,
                             cursor: 'pointer',
-                            padding: 3,
+                            padding: 4,
+                            display: 'inline-flex',
+                            alignItems: 'center',
                           }}
                         >
                           <Trash2 size={13} />

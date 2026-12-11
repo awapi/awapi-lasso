@@ -85,4 +85,25 @@ describe('KeyValueTable hide-from-AI toggle', () => {
     );
     expect(screen.queryByTestId('t-hide-ai-toggle-0')).not.toBeInTheDocument();
   });
+
+  it('renders borderless spreadsheet-style grid inputs inside grid cells', () => {
+    render(
+      <KeyValueTable
+        entries={[{ key: '_limit', value: '5', description: 'Page size', enabled: true }]}
+        onChange={vi.fn()}
+        testIdPrefix="grid-kv"
+      />,
+    );
+
+    const keyInput = screen.getByTestId('grid-kv-key-0');
+    const valInput = screen.getByTestId('grid-kv-value-0');
+    const descInput = screen.getByTestId('grid-kv-desc-0');
+
+    expect(keyInput).toHaveClass('aw-grid-input');
+    expect(valInput).toHaveClass('aw-grid-input');
+    expect(descInput).toHaveClass('aw-grid-input');
+    expect(keyInput.closest('td')).toHaveClass('aw-grid-cell');
+    expect(keyInput.style.backgroundColor).toBe('transparent');
+    expect(keyInput.style.borderRadius).toBe('0px');
+  });
 });

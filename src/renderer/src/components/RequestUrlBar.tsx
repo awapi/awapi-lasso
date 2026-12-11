@@ -183,111 +183,131 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
         position: 'relative',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {/* HTTP Method Dropdown (+ Custom Verb Option) */}
-        <select
-          aria-label="HTTP Method"
-          data-testid="method-select"
-          value={
-            protocol === 'graphql'
-              ? 'GRAPHQL'
-              : isCustomVerb
-                ? '__CUSTOM__'
-                : method.toUpperCase()
-          }
-          onChange={e => handleSelectMethod(e.target.value)}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {/* Unified Method + URL Input Bar */}
+        <div
+          className="aw-url-group"
           style={{
-            padding: '8px 12px',
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            alignItems: 'center',
             borderRadius: 6,
             border: `1px solid ${colors.border}`,
-            backgroundColor: colors.bgSecondary,
-            color: colors.textPrimary,
-            fontWeight: 700,
-            fontSize: 13,
-            cursor: 'pointer',
+            backgroundColor: isLight ? '#ffffff' : colors.bgSecondary,
+            overflow: 'hidden',
+            transition: 'border-color 0.12s ease',
           }}
         >
-          {STANDARD_VERBS.map(verb => (
-            <option key={verb} value={verb}>
-              {verb}
-            </option>
-          ))}
-          <option value="__CUSTOM__">Custom...</option>
-        </select>
-
-        {isCustomVerb && (
-          <input
-            type="text"
-            aria-label="Custom HTTP Verb"
-            data-testid="custom-method-input"
-            value={method}
-            placeholder="PROPFIND"
-            onChange={e => onMethodChange(e.target.value.toUpperCase(), 'http')}
+          {/* HTTP Method Dropdown (+ Custom Verb Option) */}
+          <select
+            aria-label="HTTP Method"
+            data-testid="method-select"
+            value={
+              protocol === 'graphql'
+                ? 'GRAPHQL'
+                : isCustomVerb
+                  ? '__CUSTOM__'
+                  : method.toUpperCase()
+            }
+            onChange={e => handleSelectMethod(e.target.value)}
             style={{
-              width: 110,
-              padding: '8px 10px',
-              borderRadius: 6,
-              border: `1px solid ${colors.accent}`,
-              backgroundColor: colors.bgSecondary,
+              padding: '7px 10px',
+              border: 'none',
+              borderRight: `1px solid ${colors.border}`,
+              backgroundColor: 'transparent',
               color: colors.textPrimary,
               fontWeight: 700,
               fontSize: 12,
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          >
+            {STANDARD_VERBS.map(verb => (
+              <option key={verb} value={verb}>
+                {verb}
+              </option>
+            ))}
+            <option value="__CUSTOM__">Custom...</option>
+          </select>
+
+          {isCustomVerb && (
+            <input
+              type="text"
+              aria-label="Custom HTTP Verb"
+              data-testid="custom-method-input"
+              value={method}
+              placeholder="PROPFIND"
+              onChange={e => onMethodChange(e.target.value.toUpperCase(), 'http')}
+              style={{
+                width: 100,
+                padding: '7px 10px',
+                border: 'none',
+                borderRight: `1px solid ${colors.border}`,
+                backgroundColor: 'transparent',
+                color: colors.accent,
+                fontWeight: 700,
+                fontSize: 12,
+                fontFamily: 'monospace',
+                outline: 'none',
+              }}
+            />
+          )}
+
+          {/* URL Input */}
+          <input
+            type="text"
+            aria-label="Request URL"
+            data-testid="url-input"
+            value={url}
+            placeholder="https://{{baseUrl}}/v1/users/:id (or paste a curl command)"
+            onPaste={e => {
+              const pasted = e.clipboardData?.getData('text');
+              if (pasted && tryImportCurlText(pasted)) {
+                e.preventDefault();
+              }
+            }}
+            onChange={e => {
+              const nextVal = e.target.value;
+              if (tryImportCurlText(nextVal)) return;
+              onUrlChange(nextVal);
+            }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!isSending) onSend();
+              }
+            }}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              padding: '7px 12px',
+              border: 'none',
+              backgroundColor: 'transparent',
+              color: colors.textPrimary,
               fontFamily: 'monospace',
+              fontSize: 13,
+              outline: 'none',
             }}
           />
-        )}
-
-        {/* URL Input */}
-        <input
-          type="text"
-          aria-label="Request URL"
-          data-testid="url-input"
-          value={url}
-          placeholder="https://{{baseUrl}}/v1/users/:id (or paste a curl command)"
-          onPaste={e => {
-            const pasted = e.clipboardData?.getData('text');
-            if (pasted && tryImportCurlText(pasted)) {
-              e.preventDefault();
-            }
-          }}
-          onChange={e => {
-            const nextVal = e.target.value;
-            if (tryImportCurlText(nextVal)) return;
-            onUrlChange(nextVal);
-          }}
-          onKeyDown={e => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              if (!isSending) onSend();
-            }
-          }}
-          style={{
-            flex: 1,
-            padding: '8px 12px',
-            borderRadius: 6,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: isLight ? '#ffffff' : '#1e293b',
-            color: colors.textPrimary,
-            fontFamily: 'monospace',
-            fontSize: 13,
-          }}
-        />
+        </div>
 
         {onOpenCodeSnippet && (
           <button
             type="button"
+            className="aw-ghost-btn"
             data-testid="open-code-snippet-btn"
             onClick={onOpenCodeSnippet}
             title="Generate Code Snippet"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
-              padding: '8px 12px',
+              gap: 5,
+              padding: '7px 10px',
               borderRadius: 6,
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.bgSecondary,
-              color: colors.textPrimary,
+              border: 'none',
+              backgroundColor: 'transparent',
+              color: colors.textSecondary,
               fontWeight: 600,
               cursor: 'pointer',
               fontSize: 12,
@@ -308,7 +328,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '8px 16px',
+              padding: '7px 16px',
               borderRadius: 6,
               border: 'none',
               backgroundColor: colors.danger,
@@ -331,7 +351,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '8px 16px',
+              padding: '7px 16px',
               borderRadius: 6,
               border: 'none',
               backgroundColor: colors.accent,
@@ -350,6 +370,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
         {onSave && (
           <button
             type="button"
+            className="aw-ghost-btn"
             aria-label="Save Request"
             data-testid="save-request-btn"
             data-unsaved={String(Boolean(isDirty))}
@@ -366,12 +387,12 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '8px 10px',
+              padding: '7px 9px',
               borderRadius: 6,
-              border: `1px solid ${isDirty ? colors.accent : colors.border}`,
-              backgroundColor: colors.bgSecondary,
+              border: 'none',
+              backgroundColor: isDirty ? `${colors.accent}18` : 'transparent',
               color: isDirty ? colors.accent : colors.textSecondary,
-              opacity: isDirty ? 1 : 0.55,
+              opacity: isDirty ? 1 : 0.45,
               cursor: isDirty ? 'pointer' : 'not-allowed',
             }}
           >

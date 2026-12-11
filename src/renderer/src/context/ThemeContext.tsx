@@ -6,7 +6,10 @@ export interface ThemeColors {
   bgPrimary: string;
   bgSecondary: string;
   bgTertiary: string;
+  bgHover: string;
+  bgFocus: string;
   border: string;
+  borderSubtle: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
@@ -27,9 +30,12 @@ export interface ThemeContextValue {
 
 const DARK_COLORS: ThemeColors = {
   bgPrimary: '#0f172a',
-  bgSecondary: '#1e293b',
-  bgTertiary: '#334155',
-  border: '#334155',
+  bgSecondary: '#151f32',
+  bgTertiary: '#1e293b',
+  bgHover: 'rgba(148, 163, 184, 0.08)',
+  bgFocus: 'rgba(249, 115, 22, 0.08)',
+  border: '#233044',
+  borderSubtle: '#1a2436',
   textPrimary: '#e2e8f0',
   textSecondary: '#94a3b8',
   textMuted: '#64748b',
@@ -44,7 +50,10 @@ const LIGHT_COLORS: ThemeColors = {
   bgPrimary: '#f8fafc',
   bgSecondary: '#ffffff',
   bgTertiary: '#f1f5f9',
-  border: '#cbd5e1',
+  bgHover: 'rgba(15, 23, 42, 0.04)',
+  bgFocus: 'rgba(249, 115, 22, 0.06)',
+  border: '#dde3ec',
+  borderSubtle: '#eaeff5',
   textPrimary: '#0f172a',
   textSecondary: '#475569',
   textMuted: '#64748b',
@@ -103,7 +112,17 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ initialTheme, chil
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', theme);
+      const root = document.documentElement;
+      const palette = getThemeColors(theme);
+      root.setAttribute('data-theme', theme);
+      root.style.setProperty('--aw-bg-primary', palette.bgPrimary);
+      root.style.setProperty('--aw-bg-secondary', palette.bgSecondary);
+      root.style.setProperty('--aw-bg-hover', palette.bgHover);
+      root.style.setProperty('--aw-bg-focus', palette.bgFocus);
+      root.style.setProperty('--aw-border', palette.border);
+      root.style.setProperty('--aw-border-subtle', palette.borderSubtle);
+      root.style.setProperty('--aw-accent', palette.accent);
+      root.style.setProperty('--aw-text-muted', palette.textMuted);
     }
   }, [theme]);
 

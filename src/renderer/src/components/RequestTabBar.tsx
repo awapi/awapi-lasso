@@ -183,10 +183,8 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               alignItems: 'center',
               gap: 6,
               padding: '7px 10px',
-              borderRadius: '6px 6px 0 0',
               borderTop: isActive ? `2px solid ${colors.accent}` : '2px solid transparent',
-              borderLeft: `1px solid ${isActive ? colors.border : 'transparent'}`,
-              borderRight: `1px solid ${isActive ? colors.border : 'transparent'}`,
+              borderRight: `1px solid ${colors.borderSubtle}`,
               backgroundColor: isActive ? colors.bgPrimary : 'transparent',
               color: isActive ? colors.textPrimary : colors.textSecondary,
               cursor: 'pointer',
@@ -410,6 +408,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
       {/* Quick New Tab Button (+) */}
       <button
         type="button"
+        className="aw-ghost-btn"
         data-testid="new-request-tab-btn"
         aria-label="New request tab"
         title="New Request Tab (Cmd/Ctrl+T)"
@@ -419,8 +418,8 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
           alignItems: 'center',
           justifyContent: 'center',
           padding: 5,
-          borderRadius: 5,
-          border: `1px solid ${colors.border}`,
+          borderRadius: 4,
+          border: 'none',
           backgroundColor: 'transparent',
           color: colors.textSecondary,
           cursor: 'pointer',
@@ -434,6 +433,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
       {hasClosedTabs && (
         <button
           type="button"
+          className="aw-ghost-btn"
           data-testid="reopen-closed-tab-btn"
           aria-label="Reopen closed tab"
           title="Reopen Closed Tab (Cmd/Ctrl+Shift+T)"
@@ -443,8 +443,8 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
             alignItems: 'center',
             gap: 4,
             padding: '4px 8px',
-            borderRadius: 5,
-            border: `1px solid ${colors.border}`,
+            borderRadius: 4,
+            border: 'none',
             backgroundColor: 'transparent',
             color: colors.textSecondary,
             fontSize: 11,
