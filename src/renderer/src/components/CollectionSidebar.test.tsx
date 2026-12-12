@@ -428,7 +428,7 @@ describe('CollectionSidebar', () => {
       expect(source).toHaveAttribute('draggable', 'true');
       fireEvent.dragStart(source, { dataTransfer: dataTransfer() });
       fireAt('dragOver', target, 103);
-      expect(target.style.boxShadow).toBe('inset 0 2px 0 0 #f97316');
+      expect(target).toHaveStyle({ boxShadow: 'inset 0 2px 0 0 #f97316' });
       fireAt('drop', target, 103);
 
       expect(onMoveItem).toHaveBeenCalledWith(

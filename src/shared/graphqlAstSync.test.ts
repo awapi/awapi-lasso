@@ -342,9 +342,9 @@ describe('graphqlAstSync — two-way Query Designer <-> Monaco AST synchronizati
     });
 
     expect(query).toContain(
-      'where: {availableQuantity: {gte: 10}, category: ELECTRONICS}',
+      'where: { availableQuantity: { gte: 10 }, category: ELECTRONICS }',
     );
-    expect(query).toContain('orderBy: [{field: UNIT_PRICE, direction: DESC}]');
+    expect(query).toContain('orderBy: [{ field: UNIT_PRICE, direction: DESC }]');
 
     const extracted = extractSelectionStateFromAst(query);
     expect(extracted.fieldArguments.inventoryItems.where.nestedValues).toEqual({

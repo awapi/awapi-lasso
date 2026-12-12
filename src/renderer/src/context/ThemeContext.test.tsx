@@ -43,9 +43,11 @@ describe('ThemeContext', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
-    expect(screen.getByTestId('is-light')).toHaveTextContent('false');
-    expect(screen.getByTestId('bg-color')).toHaveTextContent('#0f172a');
+    await waitFor(() => {
+      expect(screen.getByTestId('current-theme')).toHaveTextContent('dark');
+      expect(screen.getByTestId('is-light')).toHaveTextContent('false');
+      expect(screen.getByTestId('bg-color')).toHaveTextContent('#0f172a');
+    });
   });
 
   it('toggles between dark and light themes and persists via saveSettings', async () => {

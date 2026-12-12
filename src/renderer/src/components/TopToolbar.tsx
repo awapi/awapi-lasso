@@ -153,8 +153,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         gap: 12,
       }}
     >
-      {/* Left Active Collection Badge & Per-Collection Git Status */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      {/* Left Active Collection Label & Per-Collection Git Status */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
         {activeCollectionName && (
           <span
             data-testid="active-collection-badge"
@@ -162,22 +162,39 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 5,
               fontSize: 12,
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: 6,
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.bgPrimary,
-              color: colors.textPrimary,
-              maxWidth: 220,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              minWidth: 0,
+              maxWidth: 260,
               whiteSpace: 'nowrap',
             }}
           >
-            {activeCollectionName}
+            <span style={{ color: colors.textMuted, fontWeight: 500, flexShrink: 0 }}>
+              Active:
+            </span>
+            <span
+              style={{
+                color: colors.textPrimary,
+                fontWeight: 600,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {activeCollectionName}
+            </span>
           </span>
+        )}
+
+        {activeCollectionName && onOpenGitSourceControl && (
+          <span
+            aria-hidden="true"
+            style={{
+              width: 1,
+              height: 14,
+              backgroundColor: colors.border,
+              flexShrink: 0,
+            }}
+          />
         )}
 
         {activeCollectionName && onOpenGitSourceControl && (

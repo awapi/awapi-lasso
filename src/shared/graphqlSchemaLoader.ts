@@ -12,6 +12,7 @@ import {
   isScalarType,
   isUnionType,
   printType,
+  valueFromASTUntyped,
   type GraphQLArgument,
   type GraphQLField,
   type GraphQLInputField,
@@ -176,6 +177,20 @@ export function inspectGraphQLTypeWrappers(type: GraphQLType): {
   };
 }
 
+function extractDefaultValue(
+  item: GraphQLArgument | GraphQLInputField,
+): unknown {
+  if (item.default) {
+    if (item.default.value !== undefined) {
+      return item.default.value;
+    }
+    if (item.default.literal !== undefined) {
+      return valueFromASTUntyped(item.default.literal);
+    }
+  }
+  return item.defaultValue;
+}
+
 function serializeDefaultValue(defaultValue: unknown): string | undefined {
   if (defaultValue === undefined) return undefined;
   if (typeof defaultValue === 'string') return JSON.stringify(defaultValue);
@@ -196,7 +211,7 @@ function normalizeArg(arg: GraphQLArgument): NormalizedGraphQLArgument {
     namedTypeKind: inspected.namedTypeKind,
     isNonNull: inspected.isNonNull,
     isList: inspected.isList,
-    defaultValue: serializeDefaultValue(arg.defaultValue),
+    defaultValue: serializeDefaultValue(extractDefaultValue(arg)),
     isDeprecated: Boolean(arg.deprecationReason),
     deprecationReason: arg.deprecationReason ?? undefined,
   };
@@ -229,7 +244,7 @@ function normalizeInputField(field: GraphQLInputField): NormalizedGraphQLInputFi
     namedTypeKind: inspected.namedTypeKind,
     isNonNull: inspected.isNonNull,
     isList: inspected.isList,
-    defaultValue: serializeDefaultValue(field.defaultValue),
+    defaultValue: serializeDefaultValue(extractDefaultValue(field)),
     isDeprecated: Boolean(field.deprecationReason),
     deprecationReason: field.deprecationReason ?? undefined,
   };

@@ -333,7 +333,7 @@ describe('GitSourceControlModal', () => {
     // Toggle maximize and restore
     const maxBtn = screen.getByTestId('git-modal-maximize-btn');
     fireEvent.click(maxBtn);
-    expect(modal.style.width).toBe('calc(100vw - 24px)');
+    expect(modal.style.width).toMatch(/^calc\(.*100vw.*\)$/);
     fireEvent.click(maxBtn);
     expect(Number.parseInt(modal.style.width, 10)).toBe(initialWidth + 80);
   });

@@ -1954,7 +1954,7 @@ const WorkspaceShell: React.FC = () => {
                                   id: 'headers',
                                   label: `Headers (${(activeRequest.headers ?? []).length})`,
                                 },
-                                { id: 'auth', label: 'Auth / OAuth 2.0' },
+                                { id: 'auth', label: 'Auth' },
                                 {
                                   id: 'body',
                                   label:

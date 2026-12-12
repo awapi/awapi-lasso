@@ -61,7 +61,12 @@ describe('TopToolbar', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByTestId('active-collection-badge')).toHaveTextContent('Payments API');
+    const activeCollectionBadge = screen.getByTestId('active-collection-badge');
+    expect(activeCollectionBadge).toHaveTextContent('Active:Payments API');
+    expect(activeCollectionBadge).toHaveAttribute('title', '/Users/me/payments.awjc');
+    expect(activeCollectionBadge.tagName).toBe('SPAN');
+    expect(activeCollectionBadge.style.border).toBe('');
+    expect(activeCollectionBadge.style.backgroundColor).toBe('');
     expect(screen.getByTestId('cli-status-badge')).toHaveTextContent('awlasso CLI active');
 
     const colorDot = screen.getByTestId('environment-color-dot');
