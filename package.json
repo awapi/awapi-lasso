@@ -128,7 +128,12 @@
       "esbuild",
       "node-pty",
       "sharp"
-    ]
+    ],
+    "overrides": {
+      "cross-spawn": ">=7.1.1",
+      "dompurify": ">=3.5.0",
+      "tar": ">=8.0.2"
+    }
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
