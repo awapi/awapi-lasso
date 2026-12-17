@@ -59,7 +59,6 @@ describe('EnvironmentManagerModal', () => {
     expect(screen.getByTestId('env-list-item-dev-copy')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('env-modal-tab-collection-vars'));
-    fireEvent.click(screen.getByTestId('collection-vars-add-row-btn'));
     fireEvent.change(screen.getByTestId('collection-vars-key-0'), {
       target: { value: 'apiVersion' },
     });

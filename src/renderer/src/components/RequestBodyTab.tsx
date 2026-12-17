@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Sparkles, Trash2 } from 'lucide-react';
 import YAML from 'yaml';
 import type {
   FormDataEntry,
@@ -80,18 +80,24 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
     }
   };
 
+  const isMultipartRowEmpty = (entry: FormDataEntry): boolean =>
+    !entry.key && !entry.value && !entry.filePath && entry.type === 'text';
+
   const handleMultipartChange = (index: number, patch: Partial<FormDataEntry>) => {
     const current = body.formData ?? [];
+    if (index >= current.length) {
+      const nextEntry: FormDataEntry = {
+        key: '',
+        type: 'text',
+        value: '',
+        enabled: true,
+        ...patch,
+      };
+      onChange({ ...body, formData: [...current, nextEntry] });
+      return;
+    }
     const next = current.map((entry, idx) => (idx === index ? { ...entry, ...patch } : entry));
     onChange({ ...body, formData: next });
-  };
-
-  const handleAddMultipartRow = () => {
-    const current = body.formData ?? [];
-    onChange({
-      ...body,
-      formData: [...current, { key: '', type: 'text', value: '', enabled: true }],
-    });
   };
 
   const handleDeleteMultipartRow = (index: number) => {
@@ -101,6 +107,16 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
       formData: current.filter((_, idx) => idx !== index),
     });
   };
+
+  const multipartEntries = body.formData ?? [];
+  const lastMultipartEntry = multipartEntries[multipartEntries.length - 1];
+  const showMultipartPlaceholder = !lastMultipartEntry || !isMultipartRowEmpty(lastMultipartEntry);
+  const displayMultipartRows: Array<{ entry: FormDataEntry; isPlaceholder: boolean }> = [
+    ...multipartEntries.map(entry => ({ entry, isPlaceholder: false })),
+    ...(showMultipartPlaceholder
+      ? [{ entry: { key: '', type: 'text' as const, value: '', enabled: true }, isPlaceholder: true }]
+      : []),
+  ];
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
@@ -308,31 +324,6 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
           data-testid="body-multipart-section"
           style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
         >
-          <div>
-            <button
-              type="button"
-              className="aw-ghost-btn"
-              data-testid="multipart-add-row-btn"
-              onClick={handleAddMultipartRow}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 8px',
-                borderRadius: 4,
-                border: 'none',
-                backgroundColor: 'transparent',
-                color: colors.textSecondary,
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={12} />
-              Add Multipart Field
-            </button>
-          </div>
-
           <div
             style={{
               border: `1px solid ${colors.border}`,
@@ -360,25 +351,27 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
                 </tr>
               </thead>
               <tbody>
-                {(body.formData ?? []).map((row, idx) => (
+                {displayMultipartRows.map(({ entry: row, isPlaceholder }, idx) => (
                   <tr
                     key={idx}
                     className="aw-grid-row"
                     data-testid={`multipart-row-${idx}`}
                     style={{
                       borderBottom:
-                        idx < (body.formData?.length ?? 0) - 1
+                        idx < displayMultipartRows.length - 1
                           ? `1px solid ${colors.borderSubtle}`
                           : 'none',
                     }}
                   >
                     <td style={{ ...tdCellStyle, textAlign: 'center', width: 34 }}>
-                      <input
-                        type="checkbox"
-                        checked={row.enabled !== false}
-                        onChange={e => handleMultipartChange(idx, { enabled: e.target.checked })}
-                        style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
-                      />
+                      {!isPlaceholder && (
+                        <input
+                          type="checkbox"
+                          checked={row.enabled !== false}
+                          onChange={e => handleMultipartChange(idx, { enabled: e.target.checked })}
+                          style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
+                        />
+                      )}
                     </td>
                     <td className="aw-grid-cell" style={tdCellStyle}>
                       <input
@@ -431,24 +424,26 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({ body, onChange }
                       )}
                     </td>
                     <td style={{ padding: '0 6px', textAlign: 'right' }}>
-                      <button
-                        type="button"
-                        className="aw-ghost-btn"
-                        data-testid={`multipart-delete-${idx}`}
-                        onClick={() => handleDeleteMultipartRow(idx)}
-                        style={{
-                          border: 'none',
-                          borderRadius: 4,
-                          background: 'transparent',
-                          color: colors.danger,
-                          cursor: 'pointer',
-                          padding: 4,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                      {!isPlaceholder && (
+                        <button
+                          type="button"
+                          className="aw-ghost-btn"
+                          data-testid={`multipart-delete-${idx}`}
+                          onClick={() => handleDeleteMultipartRow(idx)}
+                          style={{
+                            border: 'none',
+                            borderRadius: 4,
+                            background: 'transparent',
+                            color: colors.danger,
+                            cursor: 'pointer',
+                            padding: 4,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -23,10 +23,13 @@ describe('RequestBodyTab', () => {
     fireEvent.click(screen.getByTestId('body-prettify-btn'));
     expect(textarea).toHaveValue('{\n  "id": 1,\n  "name": "Alice"\n}');
 
-    // Switch to Multipart Form and add a File field
+    // Switch to Multipart Form and fill the trailing empty row to add a File field
     fireEvent.click(screen.getByTestId('body-mode-multipart-form'));
-    fireEvent.click(screen.getByTestId('multipart-add-row-btn'));
+    expect(screen.queryByTestId('multipart-add-row-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('multipart-delete-0')).not.toBeInTheDocument();
     fireEvent.change(screen.getByTestId('multipart-key-0'), { target: { value: 'avatar' } });
+    expect(screen.getByTestId('multipart-delete-0')).toBeInTheDocument();
+    expect(screen.getByTestId('multipart-key-1')).toHaveValue('');
     fireEvent.change(screen.getByTestId('multipart-type-0'), { target: { value: 'file' } });
     fireEvent.change(screen.getByTestId('multipart-file-0'), {
       target: { value: '/tmp/avatar.png' },

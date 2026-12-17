@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BotOff, Eye, EyeOff, FileText, Lock, Plus, Table, Trash2 } from 'lucide-react';
+import { BotOff, Eye, EyeOff, FileText, Lock, Table, Trash2 } from 'lucide-react';
 import type { KeyValueEntry } from '../../../shared/collectionSchema';
 import { useTheme } from '../context/ThemeContext';
 
@@ -62,6 +62,10 @@ export function parseBulkKeyValue(text: string): KeyValueEntry[] {
   return result;
 }
 
+function isEntryEmpty(entry: KeyValueEntry): boolean {
+  return !entry.key && !entry.value && !entry.description && !entry.secret && !entry.hideFromAi;
+}
+
 export const KeyValueTable: React.FC<KeyValueTableProps> = ({
   entries,
   onChange,
@@ -94,6 +98,17 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
   };
 
   const handleUpdateRow = (index: number, patch: Partial<KeyValueEntry>) => {
+    if (index >= entries.length) {
+      const nextEntry: KeyValueEntry = {
+        key: '',
+        value: '',
+        enabled: true,
+        description: '',
+        ...patch,
+      };
+      onChange([...entries, nextEntry]);
+      return;
+    }
     const next = entries.map((item, idx) => (idx === index ? { ...item, ...patch } : item));
     onChange(next);
   };
@@ -102,9 +117,14 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
     onChange(entries.filter((_, idx) => idx !== index));
   };
 
-  const handleAddRow = () => {
-    onChange([...entries, { key: '', value: '', enabled: true, description: '' }]);
-  };
+  const lastEntry = entries[entries.length - 1];
+  const showPlaceholderRow = !lastEntry || !isEntryEmpty(lastEntry);
+  const displayRows: Array<{ entry: KeyValueEntry; isPlaceholder: boolean }> = [
+    ...entries.map(entry => ({ entry, isPlaceholder: false })),
+    ...(showPlaceholderRow
+      ? [{ entry: { key: '', value: '', enabled: true, description: '' }, isPlaceholder: true }]
+      : []),
+  ];
 
   const cellInputStyle: React.CSSProperties = {
     width: '100%',
@@ -139,31 +159,8 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
       style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
     >
       {/* Toolbar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button
-          type="button"
-          className="aw-ghost-btn"
-          data-testid={`${testIdPrefix}-add-row-btn`}
-          onClick={handleAddRow}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            padding: '4px 8px',
-            borderRadius: 4,
-            border: 'none',
-            backgroundColor: 'transparent',
-            color: colors.textSecondary,
-            fontSize: 11,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          <Plus size={12} />
-          Add Row
-        </button>
-
-        {showBulkEdit && (
+      {showBulkEdit && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           <button
             type="button"
             className="aw-ghost-btn"
@@ -185,8 +182,8 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
             {bulkMode ? <Table size={12} /> : <FileText size={12} />}
             {bulkMode ? 'Apply Key-Value Table' : 'Bulk Edit'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {keySuggestions.length > 0 && (
         <datalist id={datalistId}>
@@ -253,46 +250,33 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
               </tr>
             </thead>
             <tbody>
-              {entries.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={showEnabled ? 5 : 4}
-                    data-testid={`${testIdPrefix}-empty-msg`}
+              {displayRows.map(({ entry, isPlaceholder }, idx) => {
+                const isSecret = Boolean(entry.secret);
+                const isHiddenFromAi = Boolean(entry.hideFromAi);
+                const isRevealed = Boolean(revealedRows[idx]);
+
+                return (
+                  <tr
+                    key={idx}
+                    className="aw-grid-row"
+                    data-testid={`${testIdPrefix}-row-${idx}`}
                     style={{
-                      padding: 14,
-                      textAlign: 'center',
-                      color: colors.textMuted,
-                      fontSize: 12,
+                      borderBottom:
+                        idx < displayRows.length - 1
+                          ? `1px solid ${colors.borderSubtle}`
+                          : 'none',
+                      opacity: !isPlaceholder && entry.enabled === false ? 0.5 : 1,
                     }}
                   >
-                    No entries defined. Click &ldquo;Add Row&rdquo; to add one.
-                  </td>
-                </tr>
-              ) : (
-                entries.map((entry, idx) => {
-                  const isSecret = Boolean(entry.secret);
-                  const isHiddenFromAi = Boolean(entry.hideFromAi);
-                  const isRevealed = Boolean(revealedRows[idx]);
-
-                  return (
-                    <tr
-                      key={idx}
-                      className="aw-grid-row"
-                      data-testid={`${testIdPrefix}-row-${idx}`}
-                      style={{
-                        borderBottom:
-                          idx < entries.length - 1 ? `1px solid ${colors.borderSubtle}` : 'none',
-                        opacity: entry.enabled === false ? 0.5 : 1,
-                      }}
-                    >
-                      {showEnabled && (
-                        <td
-                          style={{
-                            ...tdCellStyle,
-                            textAlign: 'center',
-                            width: 34,
-                          }}
-                        >
+                    {showEnabled && (
+                      <td
+                        style={{
+                          ...tdCellStyle,
+                          textAlign: 'center',
+                          width: 34,
+                        }}
+                      >
+                        {!isPlaceholder && (
                           <input
                             type="checkbox"
                             aria-label={`Enable row ${idx}`}
@@ -301,154 +285,160 @@ export const KeyValueTable: React.FC<KeyValueTableProps> = ({
                             onChange={e => handleUpdateRow(idx, { enabled: e.target.checked })}
                             style={{ cursor: 'pointer', margin: 0, verticalAlign: 'middle' }}
                           />
-                        </td>
-                      )}
-                      <td className="aw-grid-cell" style={tdCellStyle}>
+                        )}
+                      </td>
+                    )}
+                    <td className="aw-grid-cell" style={tdCellStyle}>
+                      <input
+                        type="text"
+                        className="aw-grid-input"
+                        aria-label={`${keyPlaceholder} ${idx}`}
+                        data-testid={`${testIdPrefix}-key-${idx}`}
+                        list={keySuggestions.length > 0 ? datalistId : undefined}
+                        placeholder={keyPlaceholder}
+                        value={entry.key}
+                        onChange={e => handleUpdateRow(idx, { key: e.target.value })}
+                        style={cellInputStyle}
+                      />
+                    </td>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
                         <input
-                          type="text"
+                          type={isSecret && !isRevealed ? 'password' : 'text'}
                           className="aw-grid-input"
-                          aria-label={`${keyPlaceholder} ${idx}`}
-                          data-testid={`${testIdPrefix}-key-${idx}`}
-                          list={keySuggestions.length > 0 ? datalistId : undefined}
-                          placeholder={keyPlaceholder}
-                          value={entry.key}
-                          onChange={e => handleUpdateRow(idx, { key: e.target.value })}
+                          aria-label={`${valuePlaceholder} ${idx}`}
+                          data-testid={`${testIdPrefix}-value-${idx}`}
+                          placeholder={valuePlaceholder}
+                          value={entry.value ?? ''}
+                          onChange={e => handleUpdateRow(idx, { value: e.target.value })}
                           style={cellInputStyle}
                         />
-                      </td>
-                      <td className="aw-grid-cell" style={tdCellStyle}>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <input
-                            type={isSecret && !isRevealed ? 'password' : 'text'}
-                            className="aw-grid-input"
-                            aria-label={`${valuePlaceholder} ${idx}`}
-                            data-testid={`${testIdPrefix}-value-${idx}`}
-                            placeholder={valuePlaceholder}
-                            value={entry.value ?? ''}
-                            onChange={e => handleUpdateRow(idx, { value: e.target.value })}
-                            style={cellInputStyle}
-                          />
-                          {isSecret && (
+                        {!isPlaceholder && isSecret && (
+                          <button
+                            type="button"
+                            data-testid={`${testIdPrefix}-reveal-${idx}`}
+                            aria-label={isRevealed ? 'Hide value' : 'Reveal value'}
+                            onClick={() =>
+                              setRevealedRows(prev => ({ ...prev, [idx]: !prev[idx] }))
+                            }
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              color: colors.textSecondary,
+                              cursor: 'pointer',
+                              padding: '0 6px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                            }}
+                          >
+                            {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                    <td className="aw-grid-cell" style={tdCellStyle}>
+                      <input
+                        type="text"
+                        className="aw-grid-input"
+                        aria-label={`${descriptionPlaceholder} ${idx}`}
+                        data-testid={`${testIdPrefix}-desc-${idx}`}
+                        placeholder={descriptionPlaceholder}
+                        value={entry.description ?? ''}
+                        onChange={e => handleUpdateRow(idx, { description: e.target.value })}
+                        style={{ ...cellInputStyle, fontFamily: 'inherit' }}
+                      />
+                    </td>
+                    <td
+                      style={{
+                        padding: '0 6px',
+                        textAlign: 'right',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {!isPlaceholder && (
+                        <>
+                          {showSecretToggle && (
                             <button
                               type="button"
-                              data-testid={`${testIdPrefix}-reveal-${idx}`}
-                              aria-label={isRevealed ? 'Hide value' : 'Reveal value'}
-                              onClick={() =>
-                                setRevealedRows(prev => ({ ...prev, [idx]: !prev[idx] }))
-                              }
+                              className="aw-ghost-btn"
+                              data-testid={`${testIdPrefix}-secret-toggle-${idx}`}
+                              aria-label={`Toggle secret for row ${idx}`}
+                              title={isSecret ? 'Stored as Secret (OS Keychain)' : 'Mark as Secret'}
+                              onClick={() => {
+                                const nextSecret = !isSecret;
+                                handleUpdateRow(idx, { secret: nextSecret });
+                                onSecretToggled?.(idx, { ...entry, secret: nextSecret }, nextSecret);
+                              }}
                               style={{
                                 border: 'none',
+                                borderRadius: 4,
                                 background: 'transparent',
-                                color: colors.textSecondary,
+                                color: isSecret ? colors.accent : colors.textMuted,
                                 cursor: 'pointer',
-                                padding: '0 6px',
+                                padding: 4,
                                 display: 'inline-flex',
                                 alignItems: 'center',
                               }}
                             >
-                              {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                              <Lock size={13} />
                             </button>
                           )}
-                        </div>
-                      </td>
-                      <td className="aw-grid-cell" style={tdCellStyle}>
-                        <input
-                          type="text"
-                          className="aw-grid-input"
-                          aria-label={`${descriptionPlaceholder} ${idx}`}
-                          data-testid={`${testIdPrefix}-desc-${idx}`}
-                          placeholder={descriptionPlaceholder}
-                          value={entry.description ?? ''}
-                          onChange={e => handleUpdateRow(idx, { description: e.target.value })}
-                          style={{ ...cellInputStyle, fontFamily: 'inherit' }}
-                        />
-                      </td>
-                      <td
-                        style={{
-                          padding: '0 6px',
-                          textAlign: 'right',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {showSecretToggle && (
+                          {showHideFromAiToggle && (
+                            <button
+                              type="button"
+                              className="aw-ghost-btn"
+                              data-testid={`${testIdPrefix}-hide-ai-toggle-${idx}`}
+                              aria-label={`Toggle hide from AI for row ${idx}`}
+                              aria-pressed={isHiddenFromAi}
+                              title={
+                                isSecret
+                                  ? 'Secrets are always hidden from the AI assistant'
+                                  : isHiddenFromAi
+                                    ? 'Hidden from the AI assistant'
+                                    : 'Hide from the AI assistant'
+                              }
+                              onClick={() =>
+                                handleUpdateRow(idx, { hideFromAi: !isHiddenFromAi || undefined })
+                              }
+                              style={{
+                                border: 'none',
+                                borderRadius: 4,
+                                background: 'transparent',
+                                color: isHiddenFromAi || isSecret ? colors.accent : colors.textMuted,
+                                cursor: 'pointer',
+                                padding: 4,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <BotOff size={13} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="aw-ghost-btn"
-                            data-testid={`${testIdPrefix}-secret-toggle-${idx}`}
-                            aria-label={`Toggle secret for row ${idx}`}
-                            title={isSecret ? 'Stored as Secret (OS Keychain)' : 'Mark as Secret'}
-                            onClick={() => {
-                              const nextSecret = !isSecret;
-                              handleUpdateRow(idx, { secret: nextSecret });
-                              onSecretToggled?.(idx, { ...entry, secret: nextSecret }, nextSecret);
-                            }}
+                            data-testid={`${testIdPrefix}-delete-${idx}`}
+                            aria-label={`Delete row ${idx}`}
+                            onClick={() => handleDeleteRow(idx)}
                             style={{
                               border: 'none',
                               borderRadius: 4,
                               background: 'transparent',
-                              color: isSecret ? colors.accent : colors.textMuted,
+                              color: colors.danger,
                               cursor: 'pointer',
                               padding: 4,
                               display: 'inline-flex',
                               alignItems: 'center',
                             }}
                           >
-                            <Lock size={13} />
+                            <Trash2 size={13} />
                           </button>
-                        )}
-                        {showHideFromAiToggle && (
-                          <button
-                            type="button"
-                            className="aw-ghost-btn"
-                            data-testid={`${testIdPrefix}-hide-ai-toggle-${idx}`}
-                            aria-label={`Toggle hide from AI for row ${idx}`}
-                            aria-pressed={isHiddenFromAi}
-                            title={
-                              isSecret
-                                ? 'Secrets are always hidden from the AI assistant'
-                                : isHiddenFromAi
-                                  ? 'Hidden from the AI assistant'
-                                  : 'Hide from the AI assistant'
-                            }
-                            onClick={() => handleUpdateRow(idx, { hideFromAi: !isHiddenFromAi || undefined })}
-                            style={{
-                              border: 'none',
-                              borderRadius: 4,
-                              background: 'transparent',
-                              color: isHiddenFromAi || isSecret ? colors.accent : colors.textMuted,
-                              cursor: 'pointer',
-                              padding: 4,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <BotOff size={13} />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="aw-ghost-btn"
-                          data-testid={`${testIdPrefix}-delete-${idx}`}
-                          aria-label={`Delete row ${idx}`}
-                          onClick={() => handleDeleteRow(idx)}
-                          style={{
-                            border: 'none',
-                            borderRadius: 4,
-                            background: 'transparent',
-                            color: colors.danger,
-                            cursor: 'pointer',
-                            padding: 4,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

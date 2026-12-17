@@ -23,12 +23,14 @@ describe('KeyValueTable', () => {
     expect(parsed).toEqual(entries);
   });
 
-  it('adds, edits, toggles secret mask, switches to bulk mode, and deletes rows', () => {
+  it('edits, auto-appends via the trailing empty row, toggles secret mask, switches to bulk mode, and deletes rows', () => {
     render(
       <StatefulTable
         initial={[{ key: 'Authorization', value: 'Bearer secret123', enabled: true, secret: true }]}
       />,
     );
+
+    expect(screen.queryByTestId('test-kv-add-row-btn')).not.toBeInTheDocument();
 
     const valInput = screen.getByTestId('test-kv-value-0');
     expect(valInput).toHaveAttribute('type', 'password');
@@ -37,15 +39,19 @@ describe('KeyValueTable', () => {
     fireEvent.click(screen.getByTestId('test-kv-reveal-0'));
     expect(valInput).toHaveAttribute('type', 'text');
 
-    // Add row
-    fireEvent.click(screen.getByTestId('test-kv-add-row-btn'));
-    expect(screen.getByTestId('test-kv-key-1')).toBeInTheDocument();
+    // Trailing empty row is always present without clicking an Add Row button
+    expect(screen.getByTestId('test-kv-key-1')).toHaveValue('');
+    expect(screen.queryByTestId('test-kv-delete-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('test-kv-enabled-1')).not.toBeInTheDocument();
 
-    // Edit new row
+    // Edit trailing empty row -> commits row 1 and spawns a new trailing empty row at index 2
     fireEvent.change(screen.getByTestId('test-kv-key-1'), { target: { value: 'X-Tenant' } });
+    expect(screen.getByTestId('test-kv-delete-1')).toBeInTheDocument();
+    expect(screen.getByTestId('test-kv-key-2')).toHaveValue('');
+
     fireEvent.change(screen.getByTestId('test-kv-value-1'), { target: { value: 'acme' } });
 
-    // Switch to bulk mode & apply
+    // Switch to bulk mode & apply (placeholder row is excluded from bulk serialization)
     fireEvent.click(screen.getByTestId('test-kv-bulk-toggle-btn'));
     const bulkArea = screen.getByTestId('test-kv-bulk-textarea');
     expect(bulkArea).toHaveValue('Authorization: Bearer secret123\nX-Tenant: acme');
@@ -54,12 +60,27 @@ describe('KeyValueTable', () => {
     fireEvent.click(screen.getByTestId('test-kv-bulk-toggle-btn'));
 
     expect(screen.getByTestId('test-kv-key-0')).toHaveValue('X-Custom');
+    expect(screen.getByTestId('test-kv-key-1')).toHaveValue('');
 
-    // Delete row
-    const onDeleteSpy = vi.fn();
+    // Delete last real row -> table still shows a single trailing empty row at index 0
     fireEvent.click(screen.getByTestId('test-kv-delete-0'));
-    expect(screen.getByTestId('test-kv-empty-msg')).toBeInTheDocument();
-    expect(onDeleteSpy).not.toHaveBeenCalled();
+    expect(screen.getByTestId('test-kv-key-0')).toHaveValue('');
+    expect(screen.queryByTestId('test-kv-key-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('test-kv-delete-0')).not.toBeInTheDocument();
+  });
+
+  it('does not render a duplicate trailing empty row when the last row is cleared', () => {
+    render(<StatefulTable initial={[]} />);
+
+    expect(screen.getByTestId('test-kv-key-0')).toHaveValue('');
+    expect(screen.queryByTestId('test-kv-key-1')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('test-kv-key-0'), { target: { value: 'a' } });
+    expect(screen.getByTestId('test-kv-key-1')).toHaveValue('');
+
+    fireEvent.change(screen.getByTestId('test-kv-key-0'), { target: { value: '' } });
+    expect(screen.getByTestId('test-kv-key-0')).toHaveValue('');
+    expect(screen.queryByTestId('test-kv-key-1')).not.toBeInTheDocument();
   });
 });
 
